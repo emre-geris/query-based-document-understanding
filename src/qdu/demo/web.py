@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from qdu.demo import render
+from qdu.demo.guard import NotAQuestion
 from qdu.demo.service import PATHS, DemoAnswer
 from qdu.demo.session import DATASET_NAME, MODE_OF, DemoSession
 
@@ -208,6 +209,8 @@ def create_app(session: DemoSession, status: str = ""):
             try:
                 if action is not None:
                     action(*args)
+            except NotAQuestion as exc:  # not an error: the demo declines to answer
+                return JSONResponse(session_view(session, status, str(exc)), 400)
             except Exception as exc:  # shown on the page; the session keeps working
                 return JSONResponse(session_view(session, status, f"Hata: {exc}"), 400)
             return JSONResponse(session_view(session, status))

@@ -21,6 +21,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from qdu.demo.guard import check_question
 from qdu.evaluation.primary import primary_metric, primary_score
 from qdu.models.base import LanguageModel
 from qdu.ocr.base import OcrEngine, OcrResult
@@ -194,7 +195,11 @@ class DemoService:
         recorded: Mapping[str, PipelineOutput] | None = None,
     ) -> DemoAnswer:
         """``answers`` and ``dataset`` score the answers; ``recorded`` (path -> the labelled
-        run's output) replaces the model call for the paths it has."""
+        run's output) replaces the model call for the paths it has.
+
+        A greeting or other input that is not a question (`qdu.demo.guard`) raises
+        `NotAQuestion` before anything runs: no OCR, layout, router or model call is made."""
+        check_question(question)
         if mode not in MODES:
             raise ValueError(f"unknown mode {mode!r}; choose from {', '.join(MODES)}")
         n = self._asked[page_id] = self._asked.get(page_id, 0) + 1
