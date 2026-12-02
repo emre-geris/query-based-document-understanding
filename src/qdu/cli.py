@@ -1101,7 +1101,7 @@ def cmd_demo_ask(args: argparse.Namespace) -> int:
     from PIL import Image
 
     from qdu.data import ImageStore
-    from qdu.demo import describe, load_examples, load_recorded
+    from qdu.demo import NotAQuestion, describe, load_examples, load_recorded
 
     if bool(args.image) == bool(args.example):
         print("give either --image with --question, or --example", file=sys.stderr)
@@ -1150,7 +1150,11 @@ def cmd_demo_ask(args: argparse.Namespace) -> int:
     with Image.open(args.image) as image:
         page = image.convert("RGB")
     for question in args.question:
-        answer = service.ask(question, page, args.image.stem, args.mode, args.compare)
+        try:
+            answer = service.ask(question, page, args.image.stem, args.mode, args.compare)
+        except NotAQuestion as exc:
+            print(f"\n[{question}] {exc}")
+            continue
         print()
         print(describe(answer))
     return 0

@@ -14,6 +14,7 @@ from qdu.demo.examples import (
     load_recorded,
     showcase,
 )
+from qdu.demo.guard import NotAQuestion, check_question
 from qdu.demo.service import (
     DemoAnswer,
     DemoService,
@@ -27,10 +28,12 @@ __all__ = [
     "DemoAnswer",
     "DemoService",
     "Example",
+    "NotAQuestion",
     "PathRun",
     "SharedOcr",
     "StoredLayout",
     "StoredOcr",
+    "check_question",
     "demo_fake_model",
     "describe",
     "load_examples",
