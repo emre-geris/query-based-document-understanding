@@ -135,6 +135,7 @@ def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
             {"key": "model", "label": "Modelin cevabı", "value": a.model_s},
         ],
         "questions_on_page": a.questions_on_page,
+        "guard": None if a.p_off is None else {"seconds": a.guard_s, "p_off": a.p_off},
         "compare": [
             {
                 "path": p,

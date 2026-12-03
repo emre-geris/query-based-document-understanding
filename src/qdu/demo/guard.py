@@ -15,6 +15,9 @@ behaves the same every time:
   "what is", "merhaba, kaç?", "kaç tane şeyden var", "how many things are there"): the demo
   asks for the rest of the question.
 
+Whether a sentence is about the page at all ("neredensin", "bana bir fıkra anlat") is a
+matter of meaning, not of words; `qdu.demo.relevance` decides that with a small model.
+
 It is deliberately conservative: a short but real question ("Total?", "Date") still goes to the
 router, and so does a question word with something to ask about ("Kaç kişi?", "What is the
 total?"). None of the 12,305 questions of the label table is rejected (`tests/test_demo_guard.py`).
@@ -75,13 +78,20 @@ INCOMPLETE_QUESTION = (
     'Lütfen neyi sorduğunuzu da yazın (ör. "Kaç" yerine "Tabloda kaç ülke var?").'
 )
 INCOMPLETE = "yalnızca soru sözcükleri"
+OFF_TOPIC = "sayfayla ilgili değil (anlam modeli)"
+NOT_ABOUT_PAGE = (
+    "Bu soru sayfayla ilgili görünmüyor, bu yüzden cevaplanmadı. "
+    'Yalnızca açık olan sayfa hakkındaki soruları cevaplayabilirim (ör. "Faturanın toplamı '
+    'kaç?").'
+)
 
 
 class NotAQuestion(ValueError):
     """The input is not a question about the page; the demo does not answer it."""
 
     def __init__(self, reason: str) -> None:
-        super().__init__(INCOMPLETE_QUESTION if reason == INCOMPLETE else NOT_A_QUESTION)
+        message = {INCOMPLETE: INCOMPLETE_QUESTION, OFF_TOPIC: NOT_ABOUT_PAGE}
+        super().__init__(message.get(reason, NOT_A_QUESTION))
         self.reason = reason
 
 

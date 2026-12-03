@@ -21,7 +21,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from qdu.demo.guard import check_question
+from qdu.demo.guard import OFF_TOPIC, NotAQuestion, check_question
 from qdu.evaluation.primary import primary_metric, primary_score
 from qdu.models.base import LanguageModel
 from qdu.ocr.base import OcrEngine, OcrResult
@@ -30,6 +30,8 @@ from qdu.router.live import LiveDecision, LiveRouter
 
 if TYPE_CHECKING:
     from PIL.Image import Image
+
+    from qdu.demo.relevance import RelevanceGuard
 
 PATHS = ("text", "vision", "hybrid", "vision-low")
 USES_OCR = {"text": True, "vision": False, "hybrid": True, "vision-low": False}
@@ -110,6 +112,10 @@ class DemoAnswer:
     """The dataset's primary metric used for ``score`` (anls, relaxed_accuracy or f1)."""
     ocr_text: str | None = None
     """The page's OCR text, when this question needed it."""
+    guard_s: float = 0.0
+    """The relevance check's time (demo only; not part of any total)."""
+    p_off: float | None = None
+    """The relevance model's P(not about the page), when it ran."""
 
     @property
     def score(self) -> float | None:
@@ -168,7 +174,13 @@ class DemoService:
     router-only: questions without a recorded answer get the router's choice and its own
     cost, no answer (the model needs a GPU)."""
 
-    def __init__(self, router: LiveRouter, model: LanguageModel | None, ocr: SharedOcr) -> None:
+    def __init__(
+        self,
+        router: LiveRouter,
+        model: LanguageModel | None,
+        ocr: SharedOcr,
+        relevance: "RelevanceGuard | None" = None,
+    ) -> None:
         if router.ocr_engine is not ocr:
             raise ValueError("give the router the same SharedOcr, so a page is read only once")
         self.router = router
@@ -179,6 +191,8 @@ class DemoService:
             else {}
         )
         self._asked: dict[str, int] = {}
+        self.relevance = relevance
+        """Optional `qdu.demo.relevance` model; declines questions not about the page."""
         # vision-low only with a router that can choose it (one with the detail head)
         self.paths = PATHS if getattr(router.router, "detail", None) is not None else PATHS[:3]
 
@@ -198,8 +212,14 @@ class DemoService:
         run's output) replaces the model call for the paths it has.
 
         A greeting or other input that is not a question (`qdu.demo.guard`) raises
-        `NotAQuestion` before anything runs: no OCR, layout, router or model call is made."""
+        `NotAQuestion` before anything runs: no OCR, layout, router or model call is made. With
+        a relevance model, a typed question (no gold ``answers``) must also be about the page."""
         check_question(question)
+        p_off, guard_s = None, 0.0
+        if self.relevance is not None and not answers:
+            off, p_off, guard_s = self.relevance.is_off_topic(question)
+            if off:
+                raise NotAQuestion(OFF_TOPIC)
         if mode not in MODES:
             raise ValueError(f"unknown mode {mode!r}; choose from {', '.join(MODES)}")
         n = self._asked[page_id] = self._asked.get(page_id, 0) + 1
@@ -239,6 +259,8 @@ class DemoService:
             gold=tuple(answers),
             metric=metric,
             ocr_text=page_ocr.text if needs_ocr and page_ocr else None,
+            guard_s=guard_s,
+            p_off=p_off,
         )
 
     def forget(self, page_id: str) -> None:
