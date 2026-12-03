@@ -238,6 +238,9 @@ def test_web_api_drives_the_session(session):
     assert hello.status_code == 400 and "soru değil" in hello.json()["error"]
     assert not hello.json()["error"].startswith("Hata")  # a polite refusal, not an error
     assert len(hello.json()["answers"]) == 1  # nothing was answered or added
+    short = client.post("/api/ask", json={"question": "Kaç?", "mode": "auto"})
+    assert short.status_code == 400 and "eksik" in short.json()["error"]
+    assert len(short.json()["answers"]) == 1
     v = client.post("/api/present", json={"index": 0}).json()
     assert v["present"] and v["story"]["n"] == 1
     v = client.post("/api/next").json()
