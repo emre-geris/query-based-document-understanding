@@ -10,8 +10,10 @@ behaves the same every time:
 - every word is a greeting, a thank-you, a filler or a test word ("merhaba", "selam nasılsın",
   "hello there", "ok teşekkürler", "test");
 - a single word made of one short piece repeated ("aaaa", "asdasd", "hahaha");
-- only question words, so it is not yet clear what is asked ("kaç", "ne zaman", "nedir",
-  "how many", "what is", "merhaba, kaç?"): the demo asks for the rest of the question.
+- only question words, perhaps with placeholders that name nothing ("şey", "var",
+  "thing"), so it is not yet clear what is asked ("kaç", "ne zaman", "nedir", "how many",
+  "what is", "merhaba, kaç?", "kaç tane şeyden var", "how many things are there"): the demo
+  asks for the rest of the question.
 
 It is deliberately conservative: a short but real question ("Total?", "Date") still goes to the
 router, and so does a question word with something to ask about ("Kaç kişi?", "What is the
@@ -53,6 +55,13 @@ QUESTION_WORDS = frozenset(w.translate(_FOLD) for w in (
     # English question words and auxiliaries
     "what", "whats", "which", "who", "whom", "whose", "where", "when", "why", "how", "many",
     "much", "is", "are", "was", "were", "do", "does", "did", "can", "the", "a", "an", "of",
+))  # fmt: skip
+
+VAGUE_WORDS = frozenset(w.translate(_FOLD) for w in (
+    # placeholders that name nothing on the page ("kaç tane şeyden var", "how many things")
+    "şey", "şeyi", "şeye", "şeyde", "şeyden", "şeyin", "şeyler", "şeyleri", "şeylere",
+    "şeylerde", "şeylerden", "şeylerin", "birşey", "bişey", "bişi", "bir", "var", "yok", "vardır",
+    "something", "anything", "thing", "things", "stuff", "there",
 ))  # fmt: skip
 
 NOT_A_QUESTION = (
@@ -104,7 +113,9 @@ def reject_reason(question: str) -> str | None:
         return "selamlaşma ya da dolgu sözcükleri"
     if len(words) == 1 and _repeated(words[0]):
         return "tekrarlanan harfler"
-    if all(w in FILLER or w in QUESTION_WORDS for w in words):  # "merhaba, kaç?"
+    if any(w in QUESTION_WORDS for w in words) and all(
+        w in FILLER or w in QUESTION_WORDS or w in VAGUE_WORDS for w in words
+    ):  # "merhaba, kaç?", "kaç tane şeyden var"
         return INCOMPLETE
     return None
 

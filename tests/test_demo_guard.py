@@ -25,12 +25,15 @@ QUESTIONS = [
     "How many food item is shown in the bar graph?", "2019 revenue", "What is GDP?",
     "Merhaba, faturanın tarihi ne?", "Hello, what is the total amount?",
     "Kaç kişi?", "Ne zaman imzalandı?", "Hangi yıl?", "How many countries?", "What is this?",
+    "Kaç tane ülke var?", "Tabloda kaç şey var?", "How many people are there?",
 ]  # fmt: skip
 
 INCOMPLETE_QUESTIONS = [
     "Kaç", "kaç?", "Kaç tane?", "ne", "Nedir?", "ne zaman", "nerede", "kim", "hangisi",
     "nasıl?", "ne kadar", "neden?", "What?", "how many", "how much?", "what is", "Which is",
-    "who", "where?", "Merhaba, kaç?", "hello, what is",
+    "who", "where?", "Merhaba, kaç?", "hello, what is", "kaç tane şeyden var",
+    "Kaç tane var?", "bir şey var mı", "hangi şey", "How many things are there?",
+    "what is there", "is there something",
 ]  # fmt: skip
 
 
