@@ -1253,6 +1253,20 @@ def cmd_demo_guard_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_demo_match_eval(args: argparse.Namespace) -> int:
+    from qdu.demo.match import CLIP_TEXT, TEXT_MODEL, batch_encoder, format_report, run
+
+    try:
+        clip_text, text = batch_encoder(CLIP_TEXT), batch_encoder(TEXT_MODEL)
+    except ImportError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    report = run(args.labels, args.run, args.out, clip_text, text)
+    print(format_report(report))
+    print(f"wrote {args.out}")
+    return 0
+
+
 def cmd_demo_examples(args: argparse.Namespace) -> int:
     from qdu.demo import load_examples, showcase
 
@@ -1408,6 +1422,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     gt.add_argument("--out", type=Path, default=GUARD_OUT)
     gt.set_defaults(func=cmd_demo_guard_train)
+    me = demo_sub.add_parser(
+        "match-eval",
+        help="measure whether question-page similarity catches a question asked on the wrong "
+        "page (embed extra; train/val only)",
+    )
+    me.add_argument("--labels", type=Path, default=Path("results/full-qwen3.5-4b/labels.csv"))
+    me.add_argument("--run", type=Path, default=Path("results/full-qwen3.5-4b"))
+    me.add_argument("--out", type=Path, default=Path("runs/guard/match_eval.json"))
+    me.set_defaults(func=cmd_demo_match_eval)
     ex = demo_sub.add_parser("examples", help="val pages whose questions need different paths")
     ex.add_argument("--per-dataset", type=int, default=2)
     ex.add_argument("--run", type=Path, default=Path("results/full-qwen3.5-4b"))
