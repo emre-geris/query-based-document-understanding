@@ -6,7 +6,7 @@ from PIL import Image
 from test_router_live import SIZE, FakeLayout, FakeOcr, trained  # noqa: F401 (fixture)
 
 from qdu.demo import DemoService, NotAQuestion, SharedOcr, check_question, demo_fake_model
-from qdu.demo.guard import reject_reason
+from qdu.demo.guard import INCOMPLETE, reject_reason
 from qdu.router import EXTRACTORS
 from qdu.router.live import LiveRouter
 
@@ -24,6 +24,13 @@ QUESTIONS = [
     "What is the title of the page?", "Who is the sender?", "Is this a chart?",
     "How many food item is shown in the bar graph?", "2019 revenue", "What is GDP?",
     "Merhaba, faturanın tarihi ne?", "Hello, what is the total amount?",
+    "Kaç kişi?", "Ne zaman imzalandı?", "Hangi yıl?", "How many countries?", "What is this?",
+]  # fmt: skip
+
+INCOMPLETE_QUESTIONS = [
+    "Kaç", "kaç?", "Kaç tane?", "ne", "Nedir?", "ne zaman", "nerede", "kim", "hangisi",
+    "nasıl?", "ne kadar", "neden?", "What?", "how many", "how much?", "what is", "Which is",
+    "who", "where?", "Merhaba, kaç?", "hello, what is",
 ]  # fmt: skip
 
 
@@ -32,6 +39,19 @@ def test_greetings_and_noise_are_not_questions(text):
     assert reject_reason(text) is not None
     with pytest.raises(NotAQuestion):
         check_question(text)
+
+
+@pytest.mark.parametrize("text", INCOMPLETE_QUESTIONS)
+def test_question_words_alone_ask_for_the_rest(text):
+    assert reject_reason(text) == INCOMPLETE
+    with pytest.raises(NotAQuestion, match="eksik"):
+        check_question(text)
+
+
+def test_greetings_keep_their_own_message():
+    for text in ("merhaba", "how are you", "teşekkürler"):
+        with pytest.raises(NotAQuestion, match="soru değil"):
+            check_question(text)
 
 
 @pytest.mark.parametrize("text", QUESTIONS)

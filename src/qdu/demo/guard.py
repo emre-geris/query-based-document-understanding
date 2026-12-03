@@ -1,4 +1,4 @@
-"""Reject inputs that are not questions about the page ("merhaba", "ok", "asdasd", "???").
+"""Reject inputs that are not questions about the page ("merhaba", "ok", "asdasd", "kaç?").
 
 The demo answers questions about a document page. A greeting or keyboard noise has no answer on
 the page, so the demo says so and stops before the router runs: no OCR, layout or model call is
@@ -9,10 +9,13 @@ behaves the same every time:
 - fewer than two letters or digits ("a", "?1");
 - every word is a greeting, a thank-you, a filler or a test word ("merhaba", "selam nasılsın",
   "hello there", "ok teşekkürler", "test");
-- a single word made of one short piece repeated ("aaaa", "asdasd", "hahaha").
+- a single word made of one short piece repeated ("aaaa", "asdasd", "hahaha");
+- only question words, so it is not yet clear what is asked ("kaç", "ne zaman", "nedir",
+  "how many", "what is", "merhaba, kaç?"): the demo asks for the rest of the question.
 
 It is deliberately conservative: a short but real question ("Total?", "Date") still goes to the
-router. None of the 12,305 questions of the label table is rejected (`tests/test_demo_guard.py`).
+router, and so does a question word with something to ask about ("Kaç kişi?", "What is the
+total?"). None of the 12,305 questions of the label table is rejected (`tests/test_demo_guard.py`).
 """
 
 import re
@@ -41,22 +44,40 @@ FILLER = frozenset(w.translate(_FOLD) for w in (
     "xxx", "lol", "haha", "hehe", "hmm", "hm",
 ))  # fmt: skip
 
+QUESTION_WORDS = frozenset(w.translate(_FOLD) for w in (
+    # Turkish question words and the particles that only complete them
+    "kaç", "kaçtır", "kaçta", "kaçıncı", "tane", "adet", "kadar", "ne", "nedir", "neler",
+    "neyi", "neye", "neden", "nerede", "nereden", "nereye", "neresi", "nesi", "niçin", "niye",
+    "zaman", "kim", "kimdir", "kimin", "kime", "kimi", "hangi", "hangisi", "hangisidir",
+    "nasıl", "mi", "mı", "mu", "mü", "midir", "mıdır", "acaba", "peki", "yani",
+    # English question words and auxiliaries
+    "what", "whats", "which", "who", "whom", "whose", "where", "when", "why", "how", "many",
+    "much", "is", "are", "was", "were", "do", "does", "did", "can", "the", "a", "an", "of",
+))  # fmt: skip
+
 NOT_A_QUESTION = (
     "Bu bir soru değil gibi görünüyor, bu yüzden cevaplanmadı. "
     'Lütfen açık olan sayfa hakkında bir soru yazın (ör. "Faturanın toplamı kaç?").'
 )
 
 
+INCOMPLETE_QUESTION = (
+    "Sorunuz eksik görünüyor, bu yüzden cevaplanmadı. "
+    'Lütfen neyi sorduğunuzu da yazın (ör. "Kaç" yerine "Tabloda kaç ülke var?").'
+)
+INCOMPLETE = "yalnızca soru sözcükleri"
+
+
 class NotAQuestion(ValueError):
     """The input is not a question about the page; the demo does not answer it."""
 
     def __init__(self, reason: str) -> None:
-        super().__init__(NOT_A_QUESTION)
+        super().__init__(INCOMPLETE_QUESTION if reason == INCOMPLETE else NOT_A_QUESTION)
         self.reason = reason
 
 
 def _words(text: str) -> list[str]:
-    folded = text.casefold().replace("̇", "").translate(_FOLD)
+    folded = text.casefold().replace("\u0307", "").translate(_FOLD)
     return _WORD.findall(folded)
 
 
@@ -77,10 +98,14 @@ def reject_reason(question: str) -> str | None:
         return "harf ya da rakam yok"
     if sum(len(w) for w in words) < 2:
         return "çok kısa"
+    if all(w in QUESTION_WORDS for w in words):  # before FILLER: "ne?", "nasıl?" are incomplete
+        return INCOMPLETE
     if all(w in FILLER for w in words):
         return "selamlaşma ya da dolgu sözcükleri"
     if len(words) == 1 and _repeated(words[0]):
         return "tekrarlanan harfler"
+    if all(w in FILLER or w in QUESTION_WORDS for w in words):  # "merhaba, kaç?"
+        return INCOMPLETE
     return None
 
 
