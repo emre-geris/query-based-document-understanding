@@ -1094,7 +1094,19 @@ def build_demo_service(args: argparse.Namespace):
         model = None
     else:
         model = demo_fake_model() if args.model == "fake" else create_model(args.model)
-    return DemoService(LiveRouter(router, extractors, ocr, layout), model, ocr), meta
+    relevance = None
+    if args.guard is not None and args.guard.exists():
+        from qdu.demo.relevance import RelevanceGuard
+
+        relevance = RelevanceGuard.load(args.guard)
+        meta = {**meta, "guard": str(args.guard)}
+    elif args.guard is not None:
+        print(
+            f"Note: no relevance model at {args.guard}; only the word rules check questions "
+            "(train it with: uv run qdu demo guard-train)."
+        )
+    service = DemoService(LiveRouter(router, extractors, ocr, layout), model, ocr, relevance)
+    return service, meta
 
 
 def cmd_demo_ask(args: argparse.Namespace) -> int:
@@ -1225,6 +1237,22 @@ def cmd_demo_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_demo_guard_train(args: argparse.Namespace) -> int:
+    from qdu.demo.relevance import MODEL, format_report, sentence_encoder, train
+
+    try:
+        encode = sentence_encoder(MODEL)
+    except ImportError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(f"Relevance model: {MODEL} + logistic regression")
+    model = train(args.labels, encode)
+    model.save(args.out)
+    print(format_report(model.report))
+    print(f"wrote {args.out}; qdu demo serve uses it from now on")
+    return 0
+
+
 def cmd_demo_examples(args: argparse.Namespace) -> int:
     from qdu.demo import load_examples, showcase
 
@@ -1291,6 +1319,18 @@ def _add_demo_options(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--layout-model", default="PP-DocLayout-M")
     parser.add_argument("--mode", choices=MODES, default="auto", help="auto: the router chooses")
+    from qdu.demo.relevance import DEFAULT_PATH as GUARD_PATH
+
+    parser.add_argument(
+        "--guard",
+        type=Path,
+        default=GUARD_PATH,
+        help="relevance model from qdu demo guard-train (declines questions not about the "
+        "page; needs the embed extra); used if the file exists",
+    )
+    parser.add_argument(
+        "--no-guard", dest="guard", action="store_const", const=None, help="word rules only"
+    )
     parser.add_argument("--compare", action="store_true", help="also run the other two paths")
 
 
@@ -1359,6 +1399,15 @@ def build_parser() -> argparse.ArgumentParser:
     sv.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to reach it from other machines")
     sv.add_argument("--port", type=int, default=7860)
     sv.set_defaults(func=cmd_demo_serve)
+    gt = demo_sub.add_parser(
+        "guard-train",
+        help="train the relevance model that declines questions not about the page (embed extra)",
+    )
+    gt.add_argument("--labels", type=Path, default=Path("results/full-qwen3.5-4b/labels.csv"))
+    from qdu.demo.relevance import DEFAULT_PATH as GUARD_OUT
+
+    gt.add_argument("--out", type=Path, default=GUARD_OUT)
+    gt.set_defaults(func=cmd_demo_guard_train)
     ex = demo_sub.add_parser("examples", help="val pages whose questions need different paths")
     ex.add_argument("--per-dataset", type=int, default=2)
     ex.add_argument("--run", type=Path, default=Path("results/full-qwen3.5-4b"))

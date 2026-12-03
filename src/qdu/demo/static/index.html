@@ -413,9 +413,12 @@ function timingHtml(a) {
   const note = V.scenario === "B"
     ? `Sayfa bir kez okunur, süresi ${a.questions_on_page} soruya bölünür.`
     : "Her soru sayfanın okunma süresini kendisi öder.";
+  const guard = a.guard
+    ? `<p class="mutedp">Soru kontrolü (anlam modeli, sayfayla ilgili mi?): ${sec(a.guard.seconds)}; demonun parçası, yönlendiricinin maliyetine eklenmedi.</p>`
+    : "";
   return `<div class="seg" role="radiogroup" aria-label="Maliyet senaryosu">${seg}</div>
     <div class="stack" role="img" aria-label="Süre dökümü">${bar}</div><div class="legend">${legend}</div>
-    <p class="mutedp">${note}</p>`;
+    <p class="mutedp">${note}</p>${guard}`;
 }
 
 function compareHtml(a) {
