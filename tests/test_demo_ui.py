@@ -247,3 +247,44 @@ def test_web_api_drives_the_session(session):
     assert v["story"]["n"] == 2 and v["can_prev"]
     assert client.post("/api/stop").json()["present"] is False
     assert client.post("/api/reset").json()["page"] is None
+
+
+# --- plain-language summaries -------------------------------------------------------------
+
+
+def test_plain_summary_says_why_and_what_it_saved():
+    a = answer("text", {"text": 1.0, "vision": 1.0, "hybrid": 1.0})
+    t = render.plain_summary(a)
+    assert "metin yolunu sayfanın yazısını okuduktan sonra (2. aşama) seçti" in t
+    assert "Cevap doğru (ANLS 1,00)" in t
+    assert "daha hızlı ve puan aynı" in t
+
+
+def test_plain_summary_admits_a_worse_choice():
+    t = render.plain_summary(answer("text", {"text": 0.0, "vision": 1.0, "hybrid": 1.0}))
+    assert "Cevap yanlış" in t and "görüntü yolu daha iyi cevap verdi" in t
+
+
+def test_plain_summary_without_a_model_says_no_answer():
+    from dataclasses import replace
+
+    from qdu.demo.service import _unanswered
+
+    a = answer("vision", {"text": 1.0, "vision": 1.0, "hybrid": 1.0}, stage=1)
+    a = replace(a, run=_unanswered("vision"), compare={})
+    t = render.plain_summary(a)
+    assert "1. aşama" in t and "Cevap üretilmedi" in t
+
+
+def test_session_summary_adds_up_compared_questions():
+    answers = [
+        answer("text", {"text": 1.0, "vision": 1.0, "hybrid": 1.0}),
+        answer("vision", {"text": 0.0, "vision": 1.0, "hybrid": 1.0}, stage=1),
+    ]
+    s = render.session_summary(answers)
+    c = s["compared"]
+    assert s["questions"] == 2 and c["n"] == 2
+    assert c["vision_s"] == pytest.approx(2.8)
+    assert c["router_s"] == pytest.approx(sum(a.total_c_s for a in answers))
+    assert c["router_score"] == 1.0 and "hep görüntü" in s["text"]
+    assert render.session_summary([]) is None
