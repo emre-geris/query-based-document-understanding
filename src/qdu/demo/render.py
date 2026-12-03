@@ -150,6 +150,112 @@ def choice_message(a: DemoAnswer) -> tuple[str, str] | None:
     return quality, f"Yanlış yol — {other} {better} ({cost})"
 
 
+WHY = {
+    "text": "soru sayfadaki yazıyla cevaplanabilir göründüğü için",
+    "vision": "soru sayfanın görünümüne (grafik, tablo, düzen) ihtiyaç duyuyor göründüğü için",
+    "vision-low": "sayfa görüntüsünün düşük çözünürlükte de yeteceği tahmin edildiği için",
+    "hybrid": "hem okunan yazıya hem sayfa görüntüsüne ihtiyaç duyulduğu tahmin edildiği için",
+}
+
+
+def plain_summary(a: DemoAnswer) -> str:
+    """What happened to this question, in one or two plain sentences (no jargon)."""
+    label = LABEL[a.path].lower()
+    if a.decision is None:
+        head = f"{LABEL[a.path]} yolu elle seçildi; yönlendirici çalışmadı."
+    else:
+        when = (
+            "sayfanın yazısını okumadan (1. aşama)"
+            if a.decision.stage == 1
+            else "sayfanın yazısını okuduktan sonra (2. aşama)"
+        )
+        head = f"Yönlendirici {label} yolunu {when} seçti, {WHY[a.path]}."
+    if not a.run.answered:
+        return (
+            f"{head} Karar {s(a.total_c_s)} sürdü. Cevap üretilmedi: cevabı veren model "
+            "(Qwen3.5) GPU'da çalışıyor."
+        )
+    parts = [head]
+    if a.score is not None:
+        metric = METRIC.get(a.metric or "", a.metric)
+        parts.append(f"Cevap {verdict_of(a.score).lower()} ({metric} {num(a.score)}).")
+    vision = a.compare.get("vision")
+    if vision is not None and a.path != "vision" and a.decision is not None:
+        diff = vision.cost_c_s - a.total_c_s
+        time = (
+            f"her soruyu görüntüyle sormaya göre {s(diff)} daha hızlı"
+            if diff > 0
+            else f"görüntüyle sormaya göre {s(-diff)} daha yavaş"
+        )
+        if a.score is not None and vision.score is not None:
+            if a.score > vision.score:
+                quality = "ve cevap daha iyi"
+            elif a.score < vision.score:
+                quality = "ama görüntü yolu daha iyi cevap verdi"
+            else:
+                quality = "ve puan aynı"
+            parts.append(f"Bu seçim {time} {quality}.")
+        else:
+            parts.append(f"Bu seçim {time}.")
+    return " ".join(parts)
+
+
+def session_summary(answers: list[DemoAnswer]) -> dict | None:
+    """The questions asked so far, added up: what routing cost and saved against always sending
+    the page image (only questions whose paths were all compared and scored)."""
+    if not answers:
+        return None
+    routed = [a for a in answers if a.decision is not None]
+    shares: dict[str, int] = {}
+    for a in routed:
+        shares[a.path] = shares.get(a.path, 0) + 1
+    out: dict = {
+        "questions": len(answers),
+        "routed": len(routed),
+        "paths": [{"label": LABEL[p], "path": p, "n": n} for p, n in shares.items()],
+        "decision_s": sum(a.total_c_s for a in routed if not a.run.answered),
+        "unanswered": sum(not a.run.answered for a in answers),
+    }
+    comparable = [
+        a
+        for a in routed
+        if a.run.answered
+        and a.score is not None
+        and "vision" in a.compare
+        and a.compare["vision"].score is not None
+    ]
+    if comparable:
+        router_s = sum(a.total_c_s for a in comparable)
+        vision_s = sum(a.compare["vision"].cost_c_s for a in comparable)
+        out["compared"] = {
+            "n": len(comparable),
+            "router_s": router_s,
+            "vision_s": vision_s,
+            "saving": (vision_s - router_s) / vision_s if vision_s > 0 else 0.0,
+            "router_score": sum(a.score or 0.0 for a in comparable) / len(comparable),
+            "vision_score": sum(a.compare["vision"].score or 0.0 for a in comparable)
+            / len(comparable),
+        }
+        c = out["compared"]
+        change = (
+            f"%{num(100 * c['saving'], 0)} daha az süre"
+            if c["saving"] >= 0
+            else f"%{num(-100 * c['saving'], 0)} daha fazla süre"
+        )
+        out["text"] = (
+            f"Karşılaştırılan {c['n']} soruda yönlendirici toplam {s(router_s)} harcadı; her "
+            f"soruyu görüntüyle sorsaydık {s(vision_s)} sürerdi ({change}). Ortalama puan: "
+            f"yönlendirici {num(c['router_score'])}, hep görüntü {num(c['vision_score'])}."
+        )
+    else:
+        out["text"] = (
+            f"{len(routed)} soruda yalnızca yönlendirme kararı verildi (toplam "
+            f"{s(out['decision_s'])}). Puan ve süre karşılaştırması için örnek sayfalardaki "
+            "hazır soruları sorun."
+        )
+    return out
+
+
 def chat_html(answers: list[DemoAnswer], selected: int | None, present: bool = False) -> str:
     if not answers:
         return (

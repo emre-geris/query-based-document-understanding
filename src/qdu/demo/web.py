@@ -127,6 +127,7 @@ def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
             else "Sayfanın metni okunduktan sonra, 2. aşamada karar verildi."
         ),
         "steps": steps,
+        "plain": render.plain_summary(a),
         "timing": [
             {"key": "ocr", "label": "Metin okuma (OCR)", "value": a.ocr_s / share},
             {"key": "layout", "label": "Sayfa düzeni", "value": a.layout_s / share},
@@ -185,6 +186,7 @@ def session_view(sess: DemoSession, status: str = "", error: str = "") -> dict[s
         if sess.selected is not None and sess.selected < len(shown)
         else (len(shown) - 1 if shown else None),
         "scenario": sess.scenario,
+        "summary": render.session_summary(shown),
         "present": sess.present,
         "story": None
         if story is None
