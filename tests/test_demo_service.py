@@ -29,7 +29,9 @@ def test_vision_in_stage_one_never_reads_the_page(trained):  # noqa: F811
     r = first(trained, "chart")
     a = s.ask(r.question, IMAGE, r.doc_id)
     assert (a.path, a.decision.stage) == ("vision", 1)
-    assert a.ocr_s == 0.0 and s.ocr.peek(r.doc_id) is None and s.ocr.engine.calls == []
+    assert a.ocr_s == 0.0 and s.ocr.peek(r.doc_id) is None
+    # the demo's off-page check reads the page once, outside the router's OCR cache and cost
+    assert s.ocr.engine.calls == [r.doc_id] and a.off_page is not None
     assert a.layout_s == pytest.approx(0.1) and a.router_s > 0
     assert a.run.answer == "[fake model] answer from the vision path"
     assert a.total_c_s == pytest.approx(a.layout_s + a.page_signal_s + a.router_s + a.model_s)

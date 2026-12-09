@@ -17,10 +17,12 @@ dataset's primary metric. With ``recorded`` outputs (the labelled run's answers 
 a path takes the recorded answer, model time and tokens instead of calling the model.
 """
 
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from qdu.demo.grounding import general_answer, off_page, page_answers, question_on_page
 from qdu.demo.guard import OFF_TOPIC, NotAQuestion, check_question
 from qdu.evaluation.primary import primary_metric, primary_score
 from qdu.models.base import LanguageModel
@@ -116,6 +118,12 @@ class DemoAnswer:
     """The relevance check's time (demo only; not part of any total)."""
     p_off: float | None = None
     """The relevance model's P(not about the page), when it ran."""
+    off_page: bool | None = None
+    """For a typed question: True when neither the answer nor the question's words are in the
+    page's OCR text (`qdu.demo.grounding`); the answer is shown with a warning. None when not
+    checked (example questions, no answer)."""
+    page_check_s: float = 0.0
+    """The live model checks' time (`qdu.demo.grounding`; demo only, not part of any total)."""
 
     @property
     def score(self) -> float | None:
@@ -185,12 +193,16 @@ class DemoService:
             raise ValueError("give the router the same SharedOcr, so a page is read only once")
         self.router = router
         self.ocr = ocr
+        self.model = model
         self.pipelines = (
             {p: build_pipeline(p, text_model=model, vision_model=model, ocr=ocr) for p in PATHS}
             if model is not None
             else {}
         )
         self._asked: dict[str, int] = {}
+        self._page_text: dict[str, str] = {}
+        """OCR text read only for the off-page check, kept apart from the router's OCR cache so
+        a later question still pays OCR if its route needs it."""
         self.relevance = relevance
         """Optional `qdu.demo.relevance` model; declines questions not about the page."""
         # vision-low only with a router that can choose it (one with the detail head)
@@ -243,6 +255,23 @@ class DemoService:
         }
         needs_ocr = USES_OCR[path] or (decision is not None and decision.stage == 2)
         page_ocr = self.ocr.peek(page_id)
+        shown = runs[path]
+        grounded = None
+        if not answers and shown.answered and shown.answer.strip():
+            grounded = off_page(question, shown.answer, self._text_for_check(image, page_id))
+        general, check_s = None, 0.0
+        if (
+            grounded is not None
+            and self.model is not None
+            and not shown.recorded
+            and (grounded or not question_on_page(question, self._text_for_check(image, page_id)))
+        ):
+            answers_it, general, check_s = self._general_check(question, image)
+            if not answers_it and general is not None:  # not on the page, general knowledge
+                self._asked[page_id] -= 1
+                raise NotAQuestion(OFF_TOPIC)
+            if answers_it:  # the model, looking at the page, says it answers the question
+                grounded = False
         return DemoAnswer(
             question=question,
             page_id=page_id,
@@ -261,13 +290,38 @@ class DemoService:
             ocr_text=page_ocr.text if needs_ocr and page_ocr else None,
             guard_s=guard_s,
             p_off=p_off,
+            off_page=grounded,
+            page_check_s=check_s,
         )
+
+    def _general_check(self, question: str, image: "Image") -> tuple[bool, str | None, float]:
+        """(does the page answer the question?, general-knowledge answer or None, seconds): the
+        two model calls run side by side."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        start = time.perf_counter()
+        with ThreadPoolExecutor(2) as pool:
+            on_page = pool.submit(page_answers, self.model, question, image)
+            known = pool.submit(general_answer, self.model, question)
+            answers_it, general = on_page.result()[0], known.result()[0]
+        return answers_it, general, time.perf_counter() - start
+
+    def _text_for_check(self, image: "Image", page_id: str) -> str:
+        """The page's OCR text for the off-page check: the router's if it read the page, else
+        read once here (demo only; not charged to any cost)."""
+        seen = self.ocr.peek(page_id)
+        if seen is not None:
+            return seen.text
+        if page_id not in self._page_text:
+            self._page_text[page_id] = self.ocr.engine.extract(image, page_id).text
+        return self._page_text[page_id]
 
     def forget(self, page_id: str) -> None:
         """Drop everything cached about a page (OCR, layout, question count)."""
         self.ocr.forget(page_id)
         self.router.forget(page_id)
         self._asked.pop(page_id, None)
+        self._page_text.pop(page_id, None)
 
 
 def demo_fake_model() -> LanguageModel:
