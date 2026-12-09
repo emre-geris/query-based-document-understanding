@@ -108,6 +108,13 @@ PAGE_TR_TRAIN = (
     "Kaç yaşında emekli olunuyor?", "Firmanın adresi neresi?",
     "Toplantının saati kaç?", "Hava durumu grafiğinde en sıcak gün hangisi?",
     "Bu sayfaya göre sınav ne zaman?", "Menüde makarnanın fiyatı ne kadar?",
+    # short questions, as people type them in the demo (the datasets have "Total?", "Date")
+    "Toplam kaç?", "Toplam ne?", "Tarih ne?", "Tarih?", "Başlık ne?", "Fiyat ne kadar?",
+    "Tutar kaç?", "Kim imzalamış?", "Kaç tane?", "Hangi yıl?", "En yüksek hangisi?",
+    "En düşük değer?", "Yüzde kaç?", "Kaç kişi?", "Adres ne?", "İsim ne?", "Kaç TL?",
+    "Hangi ülke?", "Ne zaman?", "Toplam tutar?", "Kaç yıl?", "Ortalama kaç?",
+    "Son değer kaç?", "Kimden gelmiş?", "Kime yazılmış?", "Kaç sayfa?", "Numara kaç?",
+    "Hangi şirket?", "Fark ne kadar?", "Oran ne?",
 )  # fmt: skip
 
 PAGE_TR_EVAL = (
@@ -124,4 +131,6 @@ PAGE_TR_EVAL = (
     "İlk maddede ne yazıyor?", "Bu rapor hangi yılı kapsıyor?", "Müşteri numarası kaç?",
     "Hangi ay en düşük?", "Kaç yaşındaki kişiler ankete katılmış?",
     "Afişe göre konser saat kaçta?", "Tarifte kaç yumurta kullanılıyor?",
+    "Toplam borç?", "Tarihi ne?", "Kaç adet?", "Hangi ay?", "Gönderen kim?",
+    "Toplam fiyat kaç?", "En büyük pay?", "Kaç çalışan?",
 )  # fmt: skip

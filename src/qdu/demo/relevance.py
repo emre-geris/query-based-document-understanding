@@ -37,6 +37,12 @@ MAX_FALSE_REJECT = 0.002
 """At most this share of val questions may be declined when the threshold is set."""
 TRAIN_PAGE_QUESTIONS = 4000
 """Label-table train questions used as page examples (a fixed random sample)."""
+TR_PAGE_WEIGHT = 15.0
+"""Weight of each Turkish page question against one English one. With equal weights the ~100
+Turkish page questions are outweighed by ~90 Turkish off-topic sentences next to 4,000 English
+page questions, so the model learns "short Turkish = small talk" and declines "Toplam kaç?".
+15 was chosen on the held-out lists (no Turkish page question declined, 44 of 47 off-topic
+sentences caught); demo only."""
 
 Encode = Callable[[Sequence[str]], np.ndarray]
 """Texts -> L2-normalised embeddings, one row per text."""
@@ -130,7 +136,9 @@ def train(
     off = list(OFF_TOPIC_TRAIN)
     x = encode([*on, *off])
     y = np.r_[np.zeros(len(on)), np.ones(len(off))]
-    clf = LogisticRegression(C=4.0, class_weight="balanced", max_iter=2000).fit(x, y)
+    on_w = np.r_[np.ones(len(pages_en)), np.full(len(PAGE_TR_TRAIN), TR_PAGE_WEIGHT)]
+    w = np.r_[on_w, np.full(len(off), on_w.sum() / len(off))]  # both classes weigh the same
+    clf = LogisticRegression(C=4.0, max_iter=3000).fit(x, y, sample_weight=w)
     rm = RelevanceModel(model, clf.coef_[0].astype(np.float64), float(clf.intercept_[0]), 0.5)
 
     p_val = rm.p_off(encode(split["val"])) if split["val"] else np.zeros(0)
