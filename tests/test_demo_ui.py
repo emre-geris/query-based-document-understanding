@@ -288,3 +288,19 @@ def test_session_summary_adds_up_compared_questions():
     assert c["router_s"] == pytest.approx(sum(a.total_c_s for a in answers))
     assert c["router_score"] == 1.0 and "hep görüntü" in s["text"]
     assert render.session_summary([]) is None
+
+
+def test_why_line_names_the_path_and_a_cheaper_equal_one():
+    best = render.why_line(answer("text", {"text": 1.0, "vision": 1.0, "hybrid": 1.0}))
+    assert "okuyup metin yolunu seçti" in best and "daha ucuzdu" not in best
+    costly = render.why_line(answer("hybrid", {"text": 1.0, "vision": 1.0, "hybrid": 1.0}))
+    assert "Metin yolu da doğruydu ve daha ucuzdu" in costly
+    wrong = render.why_line(answer("text", {"text": 0.0, "vision": 1.0, "hybrid": 1.0}))
+    assert "Yanlış yol" in wrong
+
+
+def test_session_summary_compares_with_always_hybrid():
+    answers = [answer("text", {"text": 1.0, "vision": 1.0, "hybrid": 1.0})]
+    c = render.session_summary(answers)["compared"]
+    assert c["hybrid_s"] == pytest.approx(answers[0].compare["hybrid"].cost_c_s)
+    assert c["hybrid_score"] == 1.0

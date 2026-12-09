@@ -235,6 +235,47 @@ thead th { background: var(--bg); border-top: none; font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 40;
   background: var(--ink); color: #fff; border-radius: 999px; padding: 10px 18px; font-size: 14px;
   box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+
+/* compact answer view */
+.qchip { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sumline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; color: var(--ink2);
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.sumline .t { font-weight: 700; color: var(--ink); }
+.sumline b { font-family: var(--mono); font-weight: 500; }
+.whyl { font-size: 14px; line-height: 1.5; color: var(--ink2); margin: 0; }
+.warnl { font-size: 13px; line-height: 1.45; color: #9F1239; background: #FDE8EC; border-radius: 8px; padding: 8px 10px; margin: 0; }
+.dstep { display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 1.45; }
+.dstep .q { color: var(--ink2); }
+/* presentation: one question at a time, large, nothing to type */
+body.present nav, body.present .chips-q, body.present .pagepane .hint { display: none; }
+.pthread { max-width: 980px; gap: 16px; }
+.story .pq { font-size: 22px; font-weight: 600; line-height: 1.35; }
+.pcard { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 12px; }
+.pcard .pans { font-size: 28px; font-weight: 600; line-height: 1.3; }
+body.present .whyl, body.present .dstep, body.present table { font-size: 16px; }
+body.present .badge, body.present .chip { font-size: 15px; }
+.qbox { display: flex; flex-direction: column; gap: 6px; background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
+.qbox > div { display: flex; gap: 10px; }
+.qbox .k { flex: 0 0 92px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding-top: 2px; }
+.doc { flex-direction: row !important; align-items: center; gap: 10px !important; }
+.doc img { width: 40px; height: 52px; object-fit: cover; object-position: top; border-radius: 4px; border: 1px solid var(--line); background: #fff; flex: 0 0 auto; }
+.doc .dt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#docs { max-height: calc(100vh - 380px); overflow-y: auto; }
+.qchip .kind { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 7px; margin-right: 6px; }
+.kind.text_ok { background: var(--text-bg); color: var(--text); }
+.kind.vision { background: var(--vision-bg); color: var(--vision); }
+.kind.hybrid_only { background: var(--hybrid-bg); color: var(--hybrid); }
+.note b { font-weight: 600; }
+#results { position: fixed; inset: 0; z-index: 60; background: rgba(20,20,18,.55); display: none; align-items: center; justify-content: center; padding: 24px; }
+#results.open { display: flex; }
+#results .rbox { background: #fff; border-radius: 14px; max-width: 860px; width: 100%; max-height: 90vh; overflow: auto; padding: 22px 26px; }
+#results h2 { font-size: 18px; margin: 0 0 12px; }
+#results table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#results th, #results td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+#results td.n, #results th.n { text-align: right; font-variant-numeric: tabular-nums; }
+#results tr.main td { font-weight: 600; background: var(--bg); }
+#results ul { font-size: 13px; color: var(--muted); padding-left: 18px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -252,6 +293,7 @@ thead th { background: var(--bg); border-top: none; font-weight: 600; }
     <button class="btn-light" type="button" id="uploadSide">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
       Kendi sayfanı yükle</button>
+    <button class="btn-light" type="button" id="resultsBtn">Sonuçlar (test seti)</button>
     <div class="status" id="status"></div>
   </nav>
 
@@ -272,14 +314,14 @@ thead th { background: var(--bg); border-top: none; font-weight: 600; }
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-8.5 8.5a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>
             </button>
             <div class="seg" role="radiogroup" aria-label="Cevap yolu" id="modes"></div>
-            <label class="check"><input type="checkbox" id="compare" checked> Yolları karşılaştır</label>
+            <label class="check" title="Seçilen yolun yanında diğer yolları da sorar; bekleme süresi uzar"><input type="checkbox" id="compare" checked> Diğer yolları da sor (karşılaştırma)</label>
           </div>
           <button type="submit" class="icon-btn send" id="send" aria-label="Gönder">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
           </button>
         </div>
       </div>
-      <p class="note">Yalnızca bu belgeye ait sorular sorun. Sistem her girdiyi sayfaya dair bir soru olarak yorumlar ve cevabı sayfadan arar; sohbet etmez.</p>
+      <p class="note">İpucu: sayfada <b>yazan</b> bir bilgiyi sorun (ne, kaç, hangi, ne zaman), ör. "Toplam satış kaç?". Evet/hayır, "açıkla" ve sayfa dışı sorular desteklenmez; sistem kısa, sayfadan alıntı cevap verir.</p>
     </form>
     </div>
     </div>
@@ -293,12 +335,12 @@ thead th { background: var(--bg); border-top: none; font-weight: 600; }
     </div>
   </main>
 </div>
+<div id="results" role="dialog" aria-modal="true" aria-labelledby="resultsTitle"><div class="rbox" id="resultsBox"></div></div>
 <div class="toast hidden" id="toast" role="status" aria-live="polite">Yükleniyor…</div>
 
 <script>
 "use strict";
 const MODES = [["auto", "Otomatik"], ["text", "Metin"], ["vision", "Görüntü"], ["vision-low", "Düşük çöz."], ["hybrid", "Hibrit"]];
-const TIMING_COLOR = { ocr: "#0F766E", layout: "#7BA9A2", page: "#B9B9B0", router: "#8A8A82", model: "#1D4ED8" };
 const PATH_COLOR = { text: "#0F766E", vision: "#1D4ED8", hybrid: "#9A4A07", "vision-low": "#6D28D9" };
 let V = null;            // the server's view of the session
 let mode = "auto";
@@ -328,11 +370,19 @@ async function call(url, body, isForm) {
   } finally { busy = false; render(); }
 }
 
+const KIND_LABEL = { text_ok: "metin yeter", vision: "görüntü gerekir", hybrid_only: "hibrit gerekir" };
+const KIND_HELP = {
+  text_ok: "Kayıtlı koşuda metin yolu da doğru bildi: en ucuz yol yeterli",
+  vision: "Kayıtlı koşuda metin yolu bilemedi, görüntü yolu bildi",
+  hybrid_only: "Kayıtlı koşuda yalnızca hibrit yol (metin + görüntü) doğru bildi",
+};
+
 function renderNav() {
   const cur = V.page && V.page.id;
   $("docs").innerHTML = V.examples.map((e, i) =>
     `<button type="button" class="doc${cur === e.doc_id ? " on" : ""}" data-ex="${i}">
-       <b>${esc(e.dataset)}</b><span>${e.questions} örnek soru</span></button>`).join("");
+       <img src="/api/example.png?i=${i}" alt="" loading="lazy">
+       <span class="dt"><b>${esc(e.dataset)}</b><span>sayfa ${V.examples.slice(0, i + 1).filter((x) => x.dataset === e.dataset).length} · ${e.questions} soru</span></span></button>`).join("");
   $("status").innerHTML = `<b><span class="dot" aria-hidden="true"></span>Demo</b><span>${esc(V.status)}</span>`;
 }
 
@@ -346,7 +396,7 @@ function renderHeader() {
   const p = V.page;
   if (!p) { $("header").innerHTML = `<div class="hrow"><h1>Doküman Asistanı</h1>${presentButton()}</div>`; return; }
   const qs = V.questions.length
-    ? `<div class="chips-q">${V.questions.map((q, i) => `<button type="button" class="qchip" data-q="${i}">${esc(q)}</button>`).join("")}</div>` : "";
+    ? `<div class="chips-q">${V.questions.map((q, i) => { const k = V.question_kinds[i]; const tag = KIND_LABEL[k] ? `<span class="kind ${k}">${KIND_LABEL[k]}</span>` : ""; return `<button type="button" class="qchip" data-q="${i}" title="${esc(q)}${KIND_HELP[k] ? " — " + KIND_HELP[k] : ""}">${tag}${esc(q)}</button>`; }).join("")}</div>` : "";
   const name = p.name.split(" · ")[0];
   $("header").innerHTML = `<div class="hrow"><h1>${esc(name)}</h1>${presentButton()}</div>${qs}`;
 }
@@ -360,15 +410,6 @@ function renderPage() {
   pane.innerHTML = `<button type="button" class="pagebtn" data-view="1" title="Büyütmek için tıklayın">
       <img src="/api/page.png?full=1&p=${encodeURIComponent(V.page.id)}" alt="Belge sayfası; büyütmek için tıklayın"></button>
     <p class="hint">Büyütmek için sayfaya tıklayın</p>`;
-}
-
-function storyHtml() {
-  const s = V.story;
-  if (!s) return "";
-  return `<section class="story" aria-live="polite"><div class="top"><span class="n">Sunum · adım ${s.n} / ${s.of}</span>
-    <div class="row"><button type="button" class="nav-btn" id="prev" ${V.can_prev ? "" : "disabled"}>← Önceki</button>
-    <button type="button" class="nav-btn" id="next" ${V.at_last ? "disabled" : ""}>Sonraki adım →</button></div></div>
-    <span class="t">${esc(s.title)}</span><p>${esc(s.text)}</p></section>`;
 }
 
 function emptyHtml() {
@@ -385,92 +426,138 @@ function emptyHtml() {
 function summaryHtml() {
   const s = V.summary;
   if (!s) return "";
-  const paths = s.paths.map((p) => `<span class="sstat" style="color:${PATH_COLOR[p.path]}">${esc(p.label)}: <b>${p.n}</b></span>`).join("");
+  const paths = s.paths.map((p) => `<span style="color:${PATH_COLOR[p.path]}">${esc(p.label)} <b>${p.n}</b></span>`).join("");
   const c = s.compared;
-  const stats = c
-    ? `<span class="sstat">Yönlendirici: <b>${sec(c.router_s)}</b></span><span class="sstat">Hep görüntü: <b>${sec(c.vision_s)}</b></span>
-       <span class="sstat">${c.saving >= 0 ? "Tasarruf" : "Ek süre"}: <b>%${Math.abs(100 * c.saving).toFixed(0)}</b></span>
-       <span class="sstat">Ort. puan: <b>${num(c.router_score)}</b> (hep görüntü <b>${num(c.vision_score)}</b>)</span>`
-    : "";
-  return `<section class="summary" aria-label="Oturum özeti"><span class="t">Oturum özeti · ${s.questions} soru</span>
-    <div class="stats">${paths}${stats}</div><p>${esc(s.text)}</p></section>`;
+  let cmp = "";
+  if (c) {
+    const vs = c.hybrid_s !== undefined
+      ? `<span title="Örnek sorularda toplam süre ve ortalama puan (0–1). Hep-hibrit / hep-görüntü: her soruyu o yoldan sorsaydık.">
+           Toplam süre · ortalama puan (veri setinin ölçütü, 0–1): yönlendirici <b>${sec(c.router_s)}</b> · <b>${num(c.router_score)}</b>
+           | hep-hibrit <b>${sec(c.hybrid_s)}</b> · <b>${num(c.hybrid_score)}</b>
+           | hep-görüntü <b>${sec(c.vision_s)}</b> · <b>${num(c.vision_score)}</b></span>`
+      : `<span>Yönlendirici <b>${sec(c.router_s)}</b> · hep-görüntü <b>${sec(c.vision_s)}</b></span>`;
+    cmp = vs;
+  }
+  const live = V.answers.some(netTime) ? `<span class="mutedp">canlı cevapların süreleri ağ gecikmesi dahil</span>` : "";
+  return `<section class="sumline" aria-label="Oturum özeti"><span class="t">${s.questions} soru</span>${paths}${cmp}${live}</section>`;
+}
+
+// a live answer over the network (not a recorded one): its time includes the round trip
+const netTime = (a) => V.live && !a.recorded;
+
+function savingChip(a) {
+  // live answers carry the network round trip, which distorts this ratio: shown with recorded times only
+  if (netTime(a) || !a.answered || a.forced || a.hybrid_time === null || a.hybrid_time <= 0) return "";
+  const r = (a.hybrid_time - a.total_c) / a.hybrid_time;
+  return `<span class="chip" title="Bu sorunun toplam süresi (OCR ve yönlendirici dahil), soruyu hibrit yoldan (metin + görüntü) sormanın süresiyle karşılaştırıldı">Süre, hep-hibrite göre: ${r >= 0 ? `%${Math.round(100 * r)} daha az` : `%${Math.round(-100 * r)} daha fazla`}</span>`;
+}
+
+function cardRow(a) {
+  const score = a.score === null ? "" : `<span class="badge ${scoreClass(a.score)}" title="${esc(METRIC_HELP[a.metric] || a.metric)}">${esc(a.verdict)} · ${esc(a.metric)} ${num(a.score)}</span>`;
+  const time = `<span class="chip" title="Soru başına toplam süre: OCR, sayfa düzeni, yönlendirici ve model">${a.answered ? `Süre ${sec(a.total_c)}` : `Karar süresi ${sec(a.total_c)}`}</span>`;
+  return `<span class="row">${badge(a)}${score}${time}${savingChip(a)}</span>`;
+}
+
+function answerText(a) {
+  return a.answered ? (esc(a.answer) || "(boş cevap)")
+    : `Önerilen yol: ${esc(a.label)} <span class="pending">— cevabı veren model GPU'da çalışır; burada yalnızca yönlendirici çalıştı</span>`;
 }
 
 function threadHtml() {
+  if (V.present) return presentHtml();
   const turns = V.answers.map((a, i) => {
-    const score = a.score === null ? "" : `<span class="badge ${scoreClass(a.score)}">${esc(a.verdict)}</span>`;
     const on = i === V.selected;
     return `<div class="turn"><div class="user"><p>${esc(a.question)}</p></div>
       <button type="button" class="bot${on ? " on" : ""}${a.answered ? "" : " routeonly"}" data-sel="${i}" aria-pressed="${on}">
-        ${a.answered ? "" : `<span class="noans">Cevap üretilmedi · yalnızca yönlendirme kararı</span>`}
-        <span class="ans">${a.answered ? (esc(a.answer) || "(boş cevap)") : `Önerilen yol: ${esc(a.label)} <span class="pending">— cevabı veren model (Qwen3.5) GPU'da çalışır; bu bilgisayarda yalnızca yönlendirici çalıştı</span>`}</span>
-        <span class="row">${badge(a)}${score}<span class="chip">${a.answered ? sec(a.total_c) : `karar ${sec(a.total_c)}`}</span></span>
+        <span class="ans">${answerText(a)}</span>${cardRow(a)}
       </button>${on ? analysisHtml(a) : ""}</div>`;
   }).join("");
   const thinking = busy ? `<div class="thinking">Cevap hazırlanıyor…</div>` : "";
   const hint = V.answers.length || busy ? "" : `<p class="thinking">Yukarıdaki örnek sorulardan birini seçin ya da kendi sorunuzu yazın.</p>`;
-  return `<div class="thread">${storyHtml()}${summaryHtml()}${turns}${thinking}${hint}</div>`;
+  return `<div class="thread">${summaryHtml()}${turns}${thinking}${hint}</div>`;
 }
 
 function stepsHtml(a) {
   if (a.forced) return `<p class="mutedp">Yol elle seçildi; yönlendirici çalıştırılmadı.</p>`;
-  const note = `<p class="mutedp">Her adımda bir model, bu yolun gerekli olma olasılığını tahmin eder. "Eşik", o yolu seçmek için gereken en düşük olasılıktır; doğrulama setinde, maliyet bütçesi içinde en doğru sonucu verecek şekilde seçildi. Eşik düşükse yönlendirici o yolu sık seçer.</p>`;
-  return note + a.steps.map((s, i) => {
-    const last = s.p === undefined;
-    const meter = last ? "" : `<div class="meter"><div class="fill" style="width:${Math.min(100, s.p / s.scale * 100)}%;background:${s.passed ? "#1A1A19" : "#A8A8A0"}"></div>
+  const rows = a.steps.map((s) => {
+    if (s.p === undefined) return `<div class="dstep"><b>→ ${esc(s.title)}</b><span class="q">${esc(s.text)}</span></div>`;
+    return `<div class="dstep"><span class="q">${esc(s.short)}</span>
+      <div class="meter"><div class="fill" style="width:${Math.min(100, s.p / s.scale * 100)}%;background:${s.passed ? "#1A1A19" : "#A8A8A0"}"></div>
         <div class="mark" style="left:${Math.min(100, s.t / s.scale * 100)}%"></div></div>
-      <span>${esc(s.what)}: <strong>${pct(s.p)}</strong>.</span>
-      <span>Eşik ${pct(s.t)}: olasılık bunu aşarsa ${esc(s.yes)}; aşmazsa ${esc(s.no)}.</span>
-      <span><strong>Sonuç: ${pct(s.p)} ${s.passed ? "≥" : "<"} ${pct(s.t)} → ${esc(s.passed ? s.yes : s.no)}.</strong></span>`;
-    const dot = last ? `style="background:${PATH_COLOR[a.path]};color:#fff"` : "";
-    return `<div class="step"><div class="rail"><span class="num" ${dot}>${i + 1}</span><span class="line" aria-hidden="true"></span></div>
-      <div class="body"><b>${esc(s.title)}</b><span>${esc(s.text)}</span>${meter}</div></div>`;
-  }).join("") + (a.reused.length ? `<p class="mutedp">Bu sayfadaki önceki sorudan kullanıldı: ${a.reused.map((x) => x === "ocr" ? "metin okuma" : "sayfa düzeni").join(", ")}.</p>` : "");
+      <span>Olasılık <b>${pct(s.p)}</b> ${s.passed ? "≥" : "<"} eşik ${pct(s.t)} → <b>${esc(s.passed ? s.short_yes : s.short_no)}</b></span></div>`;
+  }).join("");
+  return rows + `<p class="mutedp">Her adımda küçük bir model olasılık verir; eşiği aşarsa o yol seçilir. Eşikler doğrulama setinde, maliyet bütçesi içinde en doğru sonuca göre seçildi.</p>`;
 }
 
-function timingHtml(a) {
-  const parts = a.timing;
-  const bar = parts.filter((t) => t.value > 0).map((t) => `<div style="flex:${t.value} 0 0;background:${TIMING_COLOR[t.key]}"></div>`).join("");
-  const legend = parts.map((t) => `<div><i style="background:${TIMING_COLOR[t.key]}"></i><span>${esc(t.label)}</span><em>${t.value > 0 ? sec(t.value) : "—"}</em></div>`).join("");
-  const seg = [["C", "Soru başına (C)"], ["B", "Sayfa paylaşımlı (B)"]].map(([k, l]) =>
-    `<button type="button" role="radio" aria-checked="${V.scenario === k}" class="${V.scenario === k ? "on" : ""}" data-sc="${k}" style="flex:1">${l}</button>`).join("");
-  const note = V.scenario === "B"
-    ? `Sayfa bir kez okunur, süresi ${a.questions_on_page} soruya bölünür.`
-    : "Her soru sayfanın okunma süresini kendisi öder.";
-  const guard = a.guard
-    ? `<p class="mutedp">Soru kontrolü (anlam modeli, sayfayla ilgili mi?): ${sec(a.guard.seconds)}; demonun parçası, yönlendiricinin maliyetine eklenmedi.</p>`
-    : "";
-  return `<div class="seg" role="radiogroup" aria-label="Maliyet senaryosu">${seg}</div>
-    <div class="stack" role="img" aria-label="Süre dökümü">${bar}</div><div class="legend">${legend}</div>
-    <p class="mutedp">${note}</p>${guard}`;
+function timingLine(a) {
+  const parts = a.timing.filter((t) => t.value > 0).map((t) => `${esc(t.label)} ${sec(t.value)}`);
+  return `<p class="mutedp">Süre: ${parts.join(" + ")} = <b>${sec(a.total_c)}</b>${netTime(a) ? " (ağ gecikmesi dahil)" : a.recorded ? " (kayıtlı koşu, L4'te ölçüldü)" : ""}.</p>`;
 }
+
+const METRIC_HELP = {
+  "ANLS": "ANLS: cevabın doğru cevaba harf harf benzerliği (DocVQA, InfographicVQA)",
+  "relaxed accuracy": "relaxed accuracy: sayılarda %5 tolerans, metinde birebir eşleşme (ChartQA)",
+  "F1": "F1: cevapla doğru cevabın kelime örtüşmesi (TAT-DQA)",
+};
 
 function compareHtml(a) {
-  if (!a.compare.length) return `<p class="mutedp">“3 yolu karşılaştır” kapalıyken sorulan bir soru.</p>`;
+  if (!a.compare.length) return "";
+  const gold = a.score === null
+    ? `<div><span class="k">Doğru cevap</span><span>bilinmiyor (sizin sorunuz), puan hesaplanmaz</span></div>`
+    : `<div><span class="k">Doğru cevap</span><strong>${esc(a.gold.join(" | "))}</strong></div>`;
+  const head = `<div class="qbox"><div><span class="k">Soru</span><span>${esc(a.question)}</span></div>${gold}
+    <p class="mutedp">Aşağıda aynı soruyu dört yolun her biri nasıl cevapladı: <b>Cevap</b> o yolun modelden aldığı cevap,
+    <b>Puan</b> bu cevabın doğru cevapla karşılaştırması, veri setinin resmi ölçütüyle (0 = yanlış, 1 = tam doğru, arası kısmen doğru), <b>Süre</b> soru başına toplam süre (OCR dahil).</p></div>`;
   const rows = a.compare.map((c) => `<tr style="background:${c.chosen ? `var(--${c.path}-bg)` : "#fff"}">
-      <th scope="row" style="color:${PATH_COLOR[c.path]}">${esc(c.label)}${c.chosen ? " (seçilen)" : ""}</th>
-      <td>${esc(c.answer)}</td><td class="num-c">${c.score === null ? "—" : num(c.score)}</td>
-      <td class="num-c">${sec(c.time)}</td><td class="num-c">${tok(c.tokens)}</td></tr>`).join("");
-  return `<div class="tablebox"><table><thead><tr><th scope="col">Yol</th><th scope="col">Cevap</th><th scope="col" class="num-c">Puan</th><th scope="col" class="num-c">Süre</th><th scope="col" class="num-c">Token</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <th scope="row" style="color:${PATH_COLOR[c.path]}">${esc(c.label)}${c.chosen ? " ✓ seçilen" : ""}</th>
+      <td>${esc(c.answer)}</td><td class="num-c">${c.score === null ? "—" : `<span class="badge ${scoreClass(c.score)}">${num(c.score)} · ${c.score >= 1 ? "doğru" : c.score > 0 ? "kısmen" : "yanlış"}</span>`}</td>
+      <td class="num-c">${sec(c.time)}</td></tr>`).join("");
+  const metric = a.score === null ? "" : `<p class="mutedp">Puan ölçütü: ${esc(METRIC_HELP[a.metric] || a.metric)}.</p>`;
+  return `${head}<div class="tablebox"><table><thead><tr><th scope="col">Yol</th><th scope="col">Cevap</th><th scope="col" class="num-c">${a.score === null ? "Puan" : `Puan (${esc(a.metric)}, 0–1)`}</th><th scope="col" class="num-c">Süre (s)</th></tr></thead><tbody>${rows}</tbody></table></div>${metric}`;
 }
 
-function details(key, title, sub, body) {
-  const open = V.present || opened[key];
-  return `<details data-key="${key}" ${open ? "open" : ""}><summary><span class="st">${title}</span><span class="ss">${esc(sub)}</span><span class="chev" aria-hidden="true">▾</span></summary><div class="dbody">${body}</div></details>`;
+function details(key, title, body) {
+  const open = opened[key];
+  return `<details data-key="${key}" ${open ? "open" : ""}><summary><span class="st">${title}</span><span class="chev" aria-hidden="true">▾</span></summary><div class="dbody">${body}</div></details>`;
 }
+
+function techHtml(a) {
+  const items = [];
+  if (a.gold.length) items.push(`<span>Doğru cevap: <strong>${esc(a.gold.join(" | "))}</strong></span>`);
+  if (a.score !== null) items.push(`<span>${esc(a.metric)}: <strong>${num(a.score)}</strong></span>`);
+  if (a.answered) items.push(`<span>Token: <strong>${tok(a.tokens_in + a.tokens_out)}</strong></span>`);
+  if (a.guard) items.push(`<span>Soru kontrolü: <strong>${sec(a.guard.seconds)}</strong> (demonun, maliyete eklenmedi)</span>`);
+  const ocr = a.ocr_text ? `<pre class="ocr">${esc(a.ocr_text)}</pre>` : `<p class="mutedp">Bu soru için sayfanın metni okunmadı.</p>`;
+  return `<div class="small">${items.join("")}</div>${timingLine(a)}${ocr}`;
+}
+
+const NO_GOLD = "Puan yok: bu sizin sorunuz, doğru cevabı bilinmiyor. Puan yalnızca veri setinden gelen örnek sorularda hesaplanır.";
 
 function analysisHtml(a) {
-  const tone = { optimal: "v-ok", costlier: "v-info", worse: "v-warn" }[a.quality];
-  const verdict = a.quality ? `<div class="verdict ${tone}"><b>${esc(a.quality_text)}</b></div>` : "";
-  const gold = a.gold.length ? `<span>Doğru cevap: <strong>${esc(a.gold.join(" | "))}</strong></span>` : "";
-  const metric = a.score === null ? "" : `<span>${esc(a.metric)}: <strong>${num(a.score)}</strong></span>`;
-  const stage = a.forced ? "elle seçildi" : `${a.stage}. aşamada karar`;
-  return `<section class="analysis" aria-label="Cevabın ayrıntıları"><p class="plain">${esc(a.plain)}</p>${verdict}
-    <div class="small">${gold}${metric}${a.answered ? `<span>Token: <strong>${tok(a.tokens_in + a.tokens_out)}</strong></span>` : `<span>Süre: OCR + sayfa düzeni + karar (cevap yok)</span>`}</div>
-    ${a.compare.length ? `<div class="dbody">${compareHtml(a)}</div>` : ""}
-    ${details("steps", "Karar adımları", stage, stepsHtml(a))}
-    ${details("timing", "Süre dökümü", "", timingHtml(a))}
-    ${details("ocr", "Sayfadan okunan metin", "", a.ocr_text ? `<pre class="ocr">${esc(a.ocr_text)}</pre>` : `<p class="mutedp">Bu soru için sayfanın metni okunmadı.</p>`)}</section>`;
+  const warn = a.off_page ? `<p class="warnl" role="note">${esc(a.off_page)}</p>` : "";
+  const noGold = a.answered && a.score === null ? `<p class="mutedp">${NO_GOLD}</p>` : "";
+  return `<section class="analysis" aria-label="Cevabın ayrıntıları"><p class="whyl">${esc(a.why_line)}</p>${warn}${noGold}
+    ${details("why", "Neden bu yol? · yolların karşılaştırması", `${compareHtml(a)}${stepsHtml(a)}`)}
+    ${details("tech", "Teknik ayrıntılar", techHtml(a))}</section>`;
+}
+
+function presentHtml() {
+  const s = V.story;
+  const a = V.answers[V.selected ?? V.answers.length - 1];
+  if (!s || !a) return `<div class="thread"><p class="thinking">Hazırlanıyor…</p></div>`;
+  const nav = `<div class="row"><button type="button" class="nav-btn" id="prev" ${V.can_prev ? "" : "disabled"}>← Önceki</button>
+    <button type="button" class="nav-btn" id="next" ${V.at_last ? "disabled" : ""}>Sonraki soru →</button></div>`;
+  const warn = a.off_page ? `<p class="warnl">${esc(a.off_page)}</p>` : "";
+  const end = V.at_last ? summaryHtml() : "";
+  return `<div class="thread pthread">
+    <section class="story"><div class="top"><span class="n">Soru ${s.n} / ${s.of}</span>${nav}</div>
+      <span class="pq">${esc(a.question)}</span></section>
+    <section class="pcard"><span class="kicker">Cevap</span><span class="pans">${answerText(a)}</span>${cardRow(a)}
+      <p class="whyl">${esc(s.text)}</p>${warn}</section>
+    <section class="pcard"><span class="kicker">Yönlendiricinin kararı</span>${stepsHtml(a)}</section>
+    ${a.compare.length ? `<section class="pcard"><span class="kicker">Dört yol da sorulsaydı</span>${compareHtml(a)}</section>` : ""}
+    <section class="pcard"><span class="kicker">Teknik ayrıntılar</span>${techHtml(a)}</section>
+    ${end}</div>`;
 }
 
 function renderComposer() {
@@ -514,7 +601,23 @@ document.addEventListener("click", (ev) => {
   if (ev.target.id === "viewerFull") { setFit(false); return; }
   if (ev.target.id === "viewerClose" || ev.target.classList.contains("pane")) { closeViewer(); return; }
 });
+function openResults() {
+  const r = V.results;
+  const rows = r.rows.map((x) => `<tr class="${x.main ? "main" : ""}"><td>${esc(x.name)}</td>
+      <td class="n">${num(x.score, 1)}</td><td class="n">${sec(x.c_s)}</td><td class="n">${esc(x.vs)}</td><td class="n">${esc(x.save || "")}</td></tr>`).join("");
+  $("resultsBox").innerHTML = `<h2 id="resultsTitle">${esc(r.title)}</h2>
+    <table><thead><tr><th>Yöntem</th><th class="n">Puan (0–100)</th><th class="n">Süre / soru</th><th class="n">Puan farkı, hep-hibrite göre (%95 GA)</th><th class="n">Süre, hep-hibrite göre</th></tr></thead><tbody>${rows}</tbody></table>
+    <ul>${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+    <button type="button" class="btn-dark" id="resultsClose">Kapat (Esc)</button>`;
+  $("results").classList.add("open");
+}
+const closeResults = () => $("results").classList.remove("open");
+document.addEventListener("click", (ev) => {
+  if (ev.target.closest("#resultsBtn")) openResults();
+  else if (ev.target.id === "resultsClose" || ev.target.id === "results") closeResults();
+});
 document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") closeResults();
   if (ev.key === "Escape" && $("viewer").classList.contains("open")) closeViewer();
 });
 document.addEventListener("click", (ev) => {
@@ -539,7 +642,7 @@ document.addEventListener("click", (ev) => {
 });
 document.addEventListener("toggle", (ev) => {
   const d = ev.target;
-  if (d.tagName === "DETAILS" && !V.present) opened[d.dataset.key] = d.open;
+  if (d.tagName === "DETAILS") opened[d.dataset.key] = d.open;
 }, true);
 $("file").addEventListener("change", () => {
   const f = $("file").files[0];

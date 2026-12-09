@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from qdu.demo import render
+from qdu.demo.grounding import OFF_PAGE
 from qdu.demo.guard import NotAQuestion
 from qdu.demo.service import PATHS, DemoAnswer
 from qdu.demo.session import DATASET_NAME, MODE_OF, DemoSession
@@ -27,6 +28,74 @@ PAGE_PREVIEW_SIDE = 900
 PAGE_FULL_SIDE = 4000
 """Longer side of the enlarged page; DocVQA / TAT-DQA pages (~1,700 x 2,400) stay full size."""
 MODE_NAMES = {v: k for k, v in MODE_OF.items()}
+
+
+EXAMPLE_THUMB_SIDE = 120
+
+# The project's result on the held-out test split (docs/test_results.md, 9 Dec 2026): shown in
+# the demo's results panel. Score = each dataset's metric x 100; C = seconds per question,
+# OCR and the router's own work included; CI = paired bootstrap over documents.
+TEST_RESULTS = {
+    "title": "Test seti sonucu (2.321 soru, 9 Aralık 2026)",
+    "rows": [
+        {
+            "name": "Hep-metin",
+            "score": 59.0,
+            "c_s": 1.05,
+            "vs": "-25,2 [-27,9, -22,6]",
+            "save": "%52 daha az",
+        },
+        {
+            "name": "Hep-görüntü",
+            "score": 84.7,
+            "c_s": 1.37,
+            "vs": "+0,5 [-0,5, +1,4]",
+            "save": "%38 daha az",
+        },
+        {"name": "Hep-hibrit (ana karşılaştırma)", "score": 84.2, "c_s": 2.21, "vs": "-"},
+        {
+            "name": "Hep-düşük çözünürlük",
+            "score": 77.4,
+            "c_s": 0.46,
+            "vs": "-6,8 [-8,6, -5,0]",
+            "save": "%79 daha az",
+        },
+        {
+            "name": "Üç yollu yönlendirici",
+            "score": 85.0,
+            "c_s": 1.52,
+            "vs": "+0,8 [-0,1, +1,6]",
+            "save": "%32 daha az",
+            "main": True,
+        },
+        {
+            "name": "Dört yollu yönlendirici (bu demo)",
+            "score": 84.0,
+            "c_s": 1.05,
+            "vs": "-0,2 [-1,3, +0,9]",
+            "save": "%52 daha az",
+            "main": True,
+        },
+        {
+            "name": "Oracle (her soruda en iyi yol; tavan)",
+            "score": 88.6,
+            "c_s": 1.09,
+            "vs": "+4,4 [+3,5, +5,3]",
+            "save": "%51 daha az",
+        },
+    ],
+    "notes": [
+        "Puan: her soru kendi veri setinin resmi ölçütüyle (DocVQA ve InfographicVQA: ANLS; "
+        "ChartQA: relaxed accuracy; TAT-DQA: F1) 0-1 arası puanlanır; tablo ortalamanın 100 katı.",
+        "Süre: soru başına toplam saniye, Colab L4 GPU'da ölçüldü; OCR, sayfa düzeni ve "
+        "yönlendiricinin kendi işi dahil (senaryo C).",
+        "Fark: hep-hibrite göre puan farkı ve %95 güven aralığı (dokümanlar yeniden örneklenerek).",
+        "Başarı ölçütü: hep-hibritten en az %25 daha az süre, en fazla 1 puan kayıp. Üç yollu "
+        "yönlendirici sağlıyor; dört yollu ortalamada sağlıyor ama güven aralığının alt ucu -1,3.",
+        "Yönlendiriciler eşikleri doğrulama setinde seçildikten sonra test setinde bir kez "
+        "değerlendirildi.",
+    ],
+}
 
 
 def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
@@ -44,7 +113,9 @@ def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
              "what": "Sayfa resmine bakmanın gerekli olma olasılığı (görüntü yolu metin "
                      "yolundan daha iyi cevap verir mi?)",
              "yes": "görüntü yolu seçilir; sayfanın metni hiç okunmaz",
-             "no": "karar 2. aşamaya kalır: sayfanın metni okunur (OCR) ve tekrar bakılır"}
+             "no": "karar 2. aşamaya kalır: sayfanın metni okunur (OCR) ve tekrar bakılır",
+             "short": "Resme bakmak gerekli mi? (metin okunmadan)",
+             "short_yes": "görüntü, metin hiç okunmadı", "short_no": "metin okunacak"}
         )  # fmt: skip
         if d.stage == 2:
             if d.p_hybrid is not None and t3 < 1.01:
@@ -56,7 +127,9 @@ def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
                      "what": "Okunan metni sayfa resmiyle birlikte vermenin, yalnız "
                              "resimden daha iyi cevap verme olasılığı",
                      "yes": "hibrit yolu seçilir (metin + görüntü)",
-                     "no": "hibrit seçilmez; metin ile görüntü arasında karar verilir"}
+                     "no": "hibrit seçilmez; metin ile görüntü arasında karar verilir",
+                     "short": "Metin + resim birlikte daha iyi mi?",
+                     "short_yes": "hibrit", "short_no": "hibrit değil"}
                 )  # fmt: skip
             if a.path != "hybrid" and d.p_image_stage2 is not None:
                 steps.append(
@@ -66,7 +139,9 @@ def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
                      "what": "Sayfa resmine bakmanın gerekli olma olasılığı "
                              "(okunan metin yetmez mi?)",
                      "yes": "görüntü yolu seçilir",
-                     "no": "metin yolu seçilir (okunan metin + soru, en ucuz yol)"}
+                     "no": "metin yolu seçilir (okunan metin + soru, en ucuz yol)",
+                     "short": "Okunan metin yetmez mi?",
+                     "short_yes": "görüntü", "short_no": "metin (en ucuz yol)"}
                 )  # fmt: skip
         if d.p_detail is not None and a.path in ("vision", "vision-low"):
             t4 = d.thresholds[3]
@@ -78,7 +153,10 @@ def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
                  "what": "Tam çözünürlüğün, 1/4 piksele küçültülmüş sayfadan daha iyi "
                          "cevap verme olasılığı (küçük yazı, ince ayrıntı)",
                  "yes": "sayfa tam çözünürlükte gönderilir",
-                 "no": "sayfa 1/4 pikselle, yaklaşık üçte bir maliyetle gönderilir"}
+                 "no": "sayfa 1/4 pikselle, yaklaşık üçte bir maliyetle gönderilir",
+                 "short": "Tam çözünürlük gerekli mi? (küçük yazı, ince ayrıntı)",
+                 "short_yes": "tam çözünürlük",
+                 "short_no": "1/4 piksel (yaklaşık üçte bir maliyet)"}
             )  # fmt: skip
         ending = (
             "Sayfanın metni hiç okunmadı; maliyeti ödenmedi."
@@ -128,6 +206,8 @@ def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
         ),
         "steps": steps,
         "plain": render.plain_summary(a),
+        "why_line": render.why_line(a),
+        "hybrid_time": a.compare["hybrid"].cost_c_s if "hybrid" in a.compare else None,
         "timing": [
             {"key": "ocr", "label": "Metin okuma (OCR)", "value": a.ocr_s / share},
             {"key": "layout", "label": "Sayfa düzeni", "value": a.layout_s / share},
@@ -137,6 +217,7 @@ def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
         ],
         "questions_on_page": a.questions_on_page,
         "guard": None if a.p_off is None else {"seconds": a.guard_s, "p_off": a.p_off},
+        "off_page": OFF_PAGE if a.off_page else None,
         "compare": [
             {
                 "path": p,
@@ -162,6 +243,8 @@ def session_view(sess: DemoSession, status: str = "", error: str = "") -> dict[s
     return {
         "status": status,
         "error": error,
+        "live": sess.service.model is not None,
+        # live: answers come from a model over the network; their times include the round trip
         "examples": [
             {
                 "label": label,
@@ -181,6 +264,8 @@ def session_view(sess: DemoSession, status: str = "", error: str = "") -> dict[s
             "id": page.page_id,
         },
         "questions": sess.question_choices(),
+        "question_kinds": [e.kind for e in page.examples] if page is not None else [],
+        "results": TEST_RESULTS,
         "answers": [answer_view(a, sess.scenario) for a in shown],
         "selected": sess.selected
         if sess.selected is not None and sess.selected < len(shown)
@@ -286,6 +371,21 @@ def create_app(session: DemoSession, status: str = ""):
     @app.post("/api/stop")
     def stop():
         return reply(session.stop_presentation)
+
+    thumbs: dict[int, bytes] = {}
+
+    @app.get("/api/example.png")
+    def example_image(i: int = 0):
+        """A small preview of example page ``i`` for the page list (made once, then kept)."""
+        if not 0 <= i < len(session.showcase):
+            return Response(status_code=404)
+        if i not in thumbs:
+            image = session.load_image(session.showcase[i][0]).copy()
+            image.thumbnail((EXAMPLE_THUMB_SIDE, EXAMPLE_THUMB_SIDE))
+            buf = io.BytesIO()
+            image.convert("RGB").save(buf, format="PNG")
+            thumbs[i] = buf.getvalue()
+        return Response(thumbs[i], media_type="image/png")
 
     @app.get("/api/page.png")
     def page_image(full: int = 0):

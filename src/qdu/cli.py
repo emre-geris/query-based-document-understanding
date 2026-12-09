@@ -1207,13 +1207,19 @@ def cmd_demo_serve(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     ids = [e.question_id for page in pages for e in page]
-    recorded = load_recorded(ids, args.run, _extra_runs(args)) if args.model == "replay" else {}
+    # Example questions show the labelled run's answers and L4 times in every mode but `fake`,
+    # so a live model behind a tunnel answers only typed questions (its times include the
+    # network); --live-examples sends the example questions to the live model too.
+    use_recorded = args.model == "replay" or (args.model != "fake" and not args.live_examples)
+    recorded = load_recorded(ids, args.run, _extra_runs(args)) if use_recorded else {}
     store = ImageStore()
     model = {
         "replay": f"{_recorded_model(args.run)}, kayıtlı cevaplar; yeni sorular ve yüklenen "
         "sayfalar: yalnızca yönlendirme (model GPU'da çalışır)",
         "fake": "deneme modeli (cevaplar anlamsız)",
     }.get(args.model, _live_model(args.model))
+    if recorded and args.model not in ("replay", "fake"):
+        model += "; örnek sorular: kayıtlı cevaplar ve L4 süreleri"
     status = f"Model: {model} · Yönlendirici: {meta.get('router', args.router)}"
     session = DemoSession(service, pages, lambda e: store.get(e.record).convert("RGB"), recorded)
 
@@ -1319,6 +1325,12 @@ def _add_demo_options(parser: argparse.ArgumentParser) -> None:
         "choice only, no answer), fake, or "
         "openai:<model> for the vLLM server",
     )
+    parser.add_argument(
+        "--live-examples",
+        action="store_true",
+        help="with a live model, answer the example questions live too (default: the labelled "
+        "run's answers and L4 times; typed questions always go to the live model)",
+    )
     parser.add_argument("--run", type=Path, default=Path("results/full-qwen3.5-4b"))
     parser.add_argument(
         "--extra-run",
@@ -1409,7 +1421,7 @@ def build_parser() -> argparse.ArgumentParser:
     ask.set_defaults(func=cmd_demo_ask)
     sv = demo_sub.add_parser("serve", help="open the demo in the browser (needs the demo extra)")
     _add_demo_options(sv)
-    sv.add_argument("--per-dataset", type=int, default=1, help="example pages per dataset")
+    sv.add_argument("--per-dataset", type=int, default=3, help="example pages per dataset")
     sv.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to reach it from other machines")
     sv.add_argument("--port", type=int, default=7860)
     sv.set_defaults(func=cmd_demo_serve)

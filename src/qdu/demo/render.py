@@ -200,6 +200,33 @@ def plain_summary(a: DemoAnswer) -> str:
     return " ".join(parts)
 
 
+SHORT_WHY = {
+    "text": "soru sayfadaki yazıyla cevaplanabilir görünüyor",
+    "vision": "soru sayfanın görünümüne (grafik, tablo, düzen) ihtiyaç duyuyor",
+    "vision-low": "sayfa düşük çözünürlükte de yetiyor",
+    "hybrid": "hem okunan yazı hem sayfa görüntüsü gerekiyor",
+}
+
+
+def why_line(a: DemoAnswer) -> str:
+    """One plain sentence under the answer: which path, at which stage, why; and, when the
+    comparison shows it, the cheaper path that was as good. Correctness and time are shown
+    next to it as badges, so they are not repeated here."""
+    if a.decision is None:
+        return f"{LABEL[a.path]} yolu elle seçildi; yönlendirici çalışmadı."
+    when = "sayfanın yazısını okumadan" if a.decision.stage == 1 else "sayfanın yazısını okuyup"
+    line = f"Yönlendirici {when} {LABEL[a.path].lower()} yolunu seçti: {SHORT_WHY[a.path]}."
+    if not a.run.answered:
+        return line + " Cevap üretilmedi: cevabı veren model (Qwen3.5) GPU'da çalışıyor."
+    quality = choice_quality(a)
+    best = cheapest_correct(a)
+    if quality == "costlier" and best is not None:
+        line += f" {LABEL[best]} yolu da doğruydu ve daha ucuzdu ({s(a.compare[best].cost_c_s)})."
+    elif quality == "worse" and best is not None:
+        line += f" Yanlış yol: {LABEL[best].lower()} yolu daha iyi cevap verdi."
+    return line
+
+
 def session_summary(answers: list[DemoAnswer]) -> dict | None:
     """The questions asked so far, added up: what routing cost and saved against always sending
     the page image (only questions whose paths were all compared and scored)."""
@@ -236,6 +263,12 @@ def session_summary(answers: list[DemoAnswer]) -> dict | None:
             "vision_score": sum(a.compare["vision"].score or 0.0 for a in comparable)
             / len(comparable),
         }
+        with_hybrid = [a for a in comparable if "hybrid" in a.compare]
+        if len(with_hybrid) == len(comparable):
+            out["compared"]["hybrid_s"] = sum(a.compare["hybrid"].cost_c_s for a in comparable)
+            out["compared"]["hybrid_score"] = sum(
+                a.compare["hybrid"].score or 0.0 for a in comparable
+            ) / len(comparable)
         c = out["compared"]
         change = (
             f"%{num(100 * c['saving'], 0)} daha az süre"
