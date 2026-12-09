@@ -105,6 +105,13 @@ def test_showcase_picks_pages_covering_all_three_paths(run):
     assert len(showcase(load_examples(run, run / "full.csv"))) == 1
 
 
+def test_showcase_fill_tops_up_with_two_kind_pages(run):
+    full = showcase(load_examples(run, run / "full.csv"), per_dataset=3)
+    filled = showcase(load_examples(run, run / "full.csv"), per_dataset=3, fill=True)
+    assert filled[: len(full)] == full or len(filled) >= len(full)
+    assert all(len({e.kind for e in p}) >= 2 for p in filled)
+
+
 def test_recorded_answers_skip_failed_rows(run):
     rec = load_recorded(["docvqa/a-0", "docvqa/b-2"], run)
     assert set(rec) == {"docvqa/a-0", "docvqa/b-2"}

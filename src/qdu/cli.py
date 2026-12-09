@@ -1202,7 +1202,9 @@ def cmd_demo_serve(args: argparse.Namespace) -> int:
 
     try:
         service, meta = build_demo_service(args)
-        pages = showcase(load_examples(args.run, args.manifest), per_dataset=args.per_dataset)
+        pages = showcase(
+            load_examples(args.run, args.manifest), per_dataset=args.per_dataset, fill=True
+        )
     except (ImportError, RuntimeError, ValueError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

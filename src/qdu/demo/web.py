@@ -32,98 +32,6 @@ MODE_NAMES = {v: k for k, v in MODE_OF.items()}
 
 EXAMPLE_THUMB_SIDE = 120
 
-# The project's result on the held-out test split (docs/test_results.md, 9 Dec 2026): shown in
-# the demo's results panel. Score = each dataset's metric x 100; C = seconds per question,
-# OCR and the router's own work included; CI = paired bootstrap over documents.
-TEST_RESULTS = {
-    "title": "Projenin sonucu: test seti (2.321 soru, 4 veri seti)",
-    "headline": "Yönlendirici, her soruyu hibrit yoldan sormak kadar doğru ve soru başına "
-    "%32 daha az süre harcıyor (üç yollu). Dört yollu yönlendirici süreyi yarıya indiriyor.",
-    "rows": [
-        {
-            "name": "Hep-metin",
-            "desc": "her soru yalnızca OCR metniyle",
-            "score": 59.0,
-            "c_s": 1.05,
-            "diff": -25.2,
-            "ci": "-27,9 ile -22,6",
-            "sig": "daha kötü",
-            "save": 52,
-        },
-        {
-            "name": "Hep-görüntü",
-            "desc": "her soru yalnızca sayfa resmiyle",
-            "score": 84.7,
-            "c_s": 1.37,
-            "diff": 0.5,
-            "ci": "-0,5 ile +1,4",
-            "sig": "fark yok",
-            "save": 38,
-        },
-        {
-            "name": "Hep-hibrit",
-            "desc": "her soru metin + resimle; karşılaştırma noktası",
-            "score": 84.2,
-            "c_s": 2.21,
-            "base": True,
-        },
-        {
-            "name": "Hep-düşük çözünürlük",
-            "desc": "her soru 1/4 piksel resimle",
-            "score": 77.4,
-            "c_s": 0.46,
-            "diff": -6.8,
-            "ci": "-8,6 ile -5,0",
-            "sig": "daha kötü",
-            "save": 79,
-        },
-        {
-            "name": "Üç yollu yönlendirici",
-            "desc": "metin / görüntü / hibrit arasından seçer",
-            "score": 85.0,
-            "c_s": 1.52,
-            "diff": 0.8,
-            "ci": "-0,1 ile +1,6",
-            "sig": "fark yok",
-            "save": 32,
-            "main": True,
-        },
-        {
-            "name": "Dört yollu yönlendirici",
-            "desc": "+ düşük çözünürlük; bu demodaki",
-            "score": 84.0,
-            "c_s": 1.05,
-            "diff": -0.2,
-            "ci": "-1,3 ile +0,9",
-            "sig": "fark yok",
-            "save": 52,
-            "main": True,
-        },
-        {
-            "name": "Oracle",
-            "desc": "her soruda en iyi yolu bilseydik; ulaşılabilecek tavan",
-            "score": 88.6,
-            "c_s": 1.09,
-            "diff": 4.4,
-            "ci": "+3,5 ile +5,3",
-            "sig": "daha iyi",
-            "save": 51,
-        },
-    ],
-    "notes": [
-        "Doğruluk puanı: her cevap kendi veri setinin resmi ölçütüyle 0-1 arası puanlanır "
-        "(DocVQA ve InfographicVQA: ANLS, harf benzerliği; ChartQA: relaxed accuracy, sayılarda "
-        "%5 tolerans; TAT-DQA: F1, kelime örtüşmesi). Tablodaki sayı, tüm soruların ortalamasının "
-        "100 katı.",
-        "Süre: bir sorunun baştan sona saniyesi (OCR, sayfa düzeni, yönlendiricinin kendi kararı "
-        "ve model çağrısı), Colab L4 GPU'da ölçüldü.",
-        "Puan farkının anlamlılığı: dokümanlar yeniden örneklenerek hesaplanan %95 güven aralığı. "
-        "Aralık 0'ı içeriyorsa fark tesadüf olabilir: 'fark yok'.",
-        "Yönlendiricilerin eşikleri doğrulama setinde seçildi; test seti sonunda yalnızca bir kez "
-        "kullanıldı.",
-    ],
-}
-
 
 def answer_view(a: DemoAnswer, scenario: str = "C") -> dict[str, Any]:
     """One answer as the page draws it: chips, summary card, decision steps, timing, compare."""
@@ -292,7 +200,6 @@ def session_view(sess: DemoSession, status: str = "", error: str = "") -> dict[s
         },
         "questions": sess.question_choices(),
         "question_kinds": [e.kind for e in page.examples] if page is not None else [],
-        "results": TEST_RESULTS,
         "answers": [answer_view(a, sess.scenario) for a in shown],
         "selected": sess.selected
         if sess.selected is not None and sess.selected < len(shown)

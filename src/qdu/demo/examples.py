@@ -89,9 +89,15 @@ def load_examples(
     return [Example(records[r.question_id], r) for r in labels]
 
 
-def showcase(examples: Iterable[Example], per_dataset: int = 1) -> list[list[Example]]:
+def showcase(
+    examples: Iterable[Example], per_dataset: int = 1, *, fill: bool = False
+) -> list[list[Example]]:
     """Pages whose questions cover all three kinds, ``per_dataset`` per dataset (fewest
-    questions first, then page id), each as [text_ok, vision, hybrid_only] questions."""
+    questions first, then page id), each as [text_ok, vision, hybrid_only] questions.
+
+    With ``fill``, a dataset with fewer such pages is topped up with pages covering two of
+    the kinds (those with a hybrid-only question first): ChartQA asks two questions per
+    chart, so only one of its val charts covers all three."""
     pages: dict[str, list[Example]] = defaultdict(list)
     for e in examples:
         pages[e.doc_id].append(e)
@@ -102,6 +108,19 @@ def showcase(examples: Iterable[Example], per_dataset: int = 1) -> list[list[Exa
         dataset = qs[0].dataset
         if all(by_kind.values()) and len(chosen[dataset]) < per_dataset:
             chosen[dataset].append([by_kind[k] for k in KINDS])  # type: ignore[misc]
+    if fill:
+        taken = {page[0].doc_id for pages_ in chosen.values() for page in pages_}
+
+        def rank(doc_id: str) -> tuple:
+            kinds = {e.kind for e in pages[doc_id]}
+            return ("hybrid_only" not in kinds, len(pages[doc_id]), doc_id)
+
+        for doc_id in sorted(pages, key=rank):
+            qs = sorted(pages[doc_id], key=lambda e: e.question_id)
+            dataset = qs[0].dataset
+            picked = [e for k in KINDS if (e := next((e for e in qs if e.kind == k), None))]
+            if doc_id not in taken and len(picked) >= 2 and len(chosen[dataset]) < per_dataset:
+                chosen[dataset].append(picked)
     return [page for dataset in sorted(chosen) for page in chosen[dataset]]
 
 

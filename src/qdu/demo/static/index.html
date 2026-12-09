@@ -267,20 +267,6 @@ body.present .badge, body.present .chip { font-size: 15px; }
 .kind.vision { background: var(--vision-bg); color: var(--vision); }
 .kind.hybrid_only { background: var(--hybrid-bg); color: var(--hybrid); }
 .note b { font-weight: 600; }
-#results { position: fixed; inset: 0; z-index: 60; background: rgba(20,20,18,.55); display: none; align-items: center; justify-content: center; padding: 24px; }
-#results.open { display: flex; }
-#results .rbox { background: #fff; border-radius: 14px; max-width: 1060px; width: 100%; max-height: 90vh; overflow: auto; padding: 22px 26px; }
-#results h2 { font-size: 18px; margin: 0 0 12px; }
-#results table { width: 100%; border-collapse: collapse; font-size: 14px; }
-#results th, #results td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
-#results td.n, #results th.n { text-align: right; font-variant-numeric: tabular-nums; }
-#results tr.main td { font-weight: 600; background: var(--bg); }
-#results .rsub { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); margin-top: 2px; }
-#results .rhead { font-size: 15px; background: var(--text-bg); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; line-height: 1.45; }
-#results tr.base td { background: #FAFAF7; }
-#results th { vertical-align: bottom; font-size: 13px; }
-#results td { vertical-align: top; }
-#results ul { font-size: 13px; color: var(--muted); padding-left: 18px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -298,7 +284,6 @@ body.present .badge, body.present .chip { font-size: 15px; }
     <button class="btn-light" type="button" id="uploadSide">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
       Kendi sayfanı yükle</button>
-    <button class="btn-light" type="button" id="resultsBtn">Sonuçlar (test seti)</button>
     <div class="status" id="status"></div>
   </nav>
 
@@ -340,7 +325,6 @@ body.present .badge, body.present .chip { font-size: 15px; }
     </div>
   </main>
 </div>
-<div id="results" role="dialog" aria-modal="true" aria-labelledby="resultsTitle"><div class="rbox" id="resultsBox"></div></div>
 <div class="toast hidden" id="toast" role="status" aria-live="polite">Yükleniyor…</div>
 
 <script>
@@ -616,36 +600,7 @@ document.addEventListener("click", (ev) => {
   if (ev.target.id === "viewerFull") { setFit(false); return; }
   if (ev.target.id === "viewerClose" || ev.target.classList.contains("pane")) { closeViewer(); return; }
 });
-function openResults() {
-  const r = V.results;
-  const sign = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${num(Math.abs(x), 1)}`;
-  const rows = r.rows.map((x) => {
-    const diff = x.base ? `<span class="rsub">karşılaştırma noktası</span>`
-      : `<b>${sign(x.diff)} puan</b> · ${esc(x.sig)}<span class="rsub">%95 güven aralığı: ${esc(x.ci)}</span>`;
-    const time = x.base ? "" : `<b>%${x.save} daha az</b>`;
-    return `<tr class="${x.main ? "main" : ""}${x.base ? " base" : ""}">
-      <td><b>${esc(x.name)}</b><span class="rsub">${esc(x.desc)}</span></td>
-      <td class="n">${num(x.score, 1)}</td><td class="n">${sec(x.c_s)}</td>
-      <td class="n">${diff}</td><td class="n">${time}</td></tr>`;
-  }).join("");
-  $("resultsBox").innerHTML = `<h2 id="resultsTitle">${esc(r.title)}</h2>
-    <p class="rhead">${esc(r.headline)}</p>
-    <table><thead><tr><th>Yöntem</th>
-      <th class="n">Doğruluk puanı<span class="rsub">(ANLS / relaxed acc. / F1, 0–100)</span></th>
-      <th class="n">Süre<span class="rsub">(soru başına, L4 GPU)</span></th>
-      <th class="n">Puan, hep-hibrite göre<span class="rsub">(fark ve anlamlılık)</span></th>
-      <th class="n">Süre, hep-hibrite göre</th></tr></thead><tbody>${rows}</tbody></table>
-    <ul>${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
-    <button type="button" class="btn-dark" id="resultsClose">Kapat (Esc)</button>`;
-  $("results").classList.add("open");
-}
-const closeResults = () => $("results").classList.remove("open");
-document.addEventListener("click", (ev) => {
-  if (ev.target.closest("#resultsBtn")) openResults();
-  else if (ev.target.id === "resultsClose" || ev.target.id === "results") closeResults();
-});
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") closeResults();
   if (ev.key === "Escape" && $("viewer").classList.contains("open")) closeViewer();
 });
 document.addEventListener("click", (ev) => {
