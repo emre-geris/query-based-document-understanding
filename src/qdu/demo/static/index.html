@@ -269,12 +269,17 @@ body.present .badge, body.present .chip { font-size: 15px; }
 .note b { font-weight: 600; }
 #results { position: fixed; inset: 0; z-index: 60; background: rgba(20,20,18,.55); display: none; align-items: center; justify-content: center; padding: 24px; }
 #results.open { display: flex; }
-#results .rbox { background: #fff; border-radius: 14px; max-width: 860px; width: 100%; max-height: 90vh; overflow: auto; padding: 22px 26px; }
+#results .rbox { background: #fff; border-radius: 14px; max-width: 1060px; width: 100%; max-height: 90vh; overflow: auto; padding: 22px 26px; }
 #results h2 { font-size: 18px; margin: 0 0 12px; }
 #results table { width: 100%; border-collapse: collapse; font-size: 14px; }
 #results th, #results td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
 #results td.n, #results th.n { text-align: right; font-variant-numeric: tabular-nums; }
 #results tr.main td { font-weight: 600; background: var(--bg); }
+#results .rsub { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+#results .rhead { font-size: 15px; background: var(--text-bg); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; line-height: 1.45; }
+#results tr.base td { background: #FAFAF7; }
+#results th { vertical-align: bottom; font-size: 13px; }
+#results td { vertical-align: top; }
 #results ul { font-size: 13px; color: var(--muted); padding-left: 18px; line-height: 1.5; }
 </style>
 </head>
@@ -613,10 +618,25 @@ document.addEventListener("click", (ev) => {
 });
 function openResults() {
   const r = V.results;
-  const rows = r.rows.map((x) => `<tr class="${x.main ? "main" : ""}"><td>${esc(x.name)}</td>
-      <td class="n">${num(x.score, 1)}</td><td class="n">${sec(x.c_s)}</td><td class="n">${esc(x.vs)}</td><td class="n">${esc(x.save || "")}</td></tr>`).join("");
+  const sign = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${num(Math.abs(x), 1)}`;
+  const rows = r.rows.map((x) => {
+    const diff = x.base ? `<span class="rsub">karşılaştırma noktası</span>`
+      : `<b>${sign(x.diff)} puan</b> · ${esc(x.sig)}<span class="rsub">%95 güven aralığı: ${esc(x.ci)}</span>`;
+    const time = x.base ? "" : `<b>%${x.save} daha az</b>`;
+    const crit = x.pass === true ? `<span class="badge ok">sağlıyor</span>` : x.pass === false ? `<span class="badge part">kesin değil</span>` : "";
+    return `<tr class="${x.main ? "main" : ""}${x.base ? " base" : ""}">
+      <td><b>${esc(x.name)}</b><span class="rsub">${esc(x.desc)}</span></td>
+      <td class="n">${num(x.score, 1)}</td><td class="n">${sec(x.c_s)}</td>
+      <td class="n">${diff}</td><td class="n">${time}</td><td class="n">${crit}</td></tr>`;
+  }).join("");
   $("resultsBox").innerHTML = `<h2 id="resultsTitle">${esc(r.title)}</h2>
-    <table><thead><tr><th>Yöntem</th><th class="n">Puan (0–100)</th><th class="n">Süre / soru</th><th class="n">Puan farkı, hep-hibrite göre (%95 GA)</th><th class="n">Süre, hep-hibrite göre</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="rhead">${esc(r.headline)}</p>
+    <table><thead><tr><th>Yöntem</th>
+      <th class="n">Doğruluk puanı<span class="rsub">(ANLS / relaxed acc. / F1, 0–100)</span></th>
+      <th class="n">Süre<span class="rsub">(soru başına, L4 GPU)</span></th>
+      <th class="n">Puan, hep-hibrite göre<span class="rsub">(fark ve anlamlılık)</span></th>
+      <th class="n">Süre, hep-hibrite göre</th>
+      <th class="n">Başarı ölçütü<span class="rsub">(≥%25 az süre, ≤1 puan kayıp)</span></th></tr></thead><tbody>${rows}</tbody></table>
     <ul>${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
     <button type="button" class="btn-dark" id="resultsClose">Kapat (Esc)</button>`;
   $("results").classList.add("open");

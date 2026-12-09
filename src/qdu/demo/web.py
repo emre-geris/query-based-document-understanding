@@ -36,64 +36,96 @@ EXAMPLE_THUMB_SIDE = 120
 # the demo's results panel. Score = each dataset's metric x 100; C = seconds per question,
 # OCR and the router's own work included; CI = paired bootstrap over documents.
 TEST_RESULTS = {
-    "title": "Test seti sonucu (2.321 soru, 9 Aralık 2026)",
+    "title": "Projenin sonucu: test seti (2.321 soru, 4 veri seti)",
+    "headline": "Yönlendirici, her soruyu hibrit yoldan sormak kadar doğru ve soru başına "
+    "%32 daha az süre harcıyor (üç yollu). Dört yollu yönlendirici süreyi yarıya indiriyor.",
     "rows": [
         {
             "name": "Hep-metin",
+            "desc": "her soru yalnızca OCR metniyle",
             "score": 59.0,
             "c_s": 1.05,
-            "vs": "-25,2 [-27,9, -22,6]",
-            "save": "%52 daha az",
+            "diff": -25.2,
+            "ci": "-27,9 ile -22,6",
+            "sig": "daha kötü",
+            "save": 52,
         },
         {
             "name": "Hep-görüntü",
+            "desc": "her soru yalnızca sayfa resmiyle",
             "score": 84.7,
             "c_s": 1.37,
-            "vs": "+0,5 [-0,5, +1,4]",
-            "save": "%38 daha az",
+            "diff": 0.5,
+            "ci": "-0,5 ile +1,4",
+            "sig": "fark yok",
+            "save": 38,
         },
-        {"name": "Hep-hibrit (ana karşılaştırma)", "score": 84.2, "c_s": 2.21, "vs": "-"},
+        {
+            "name": "Hep-hibrit",
+            "desc": "her soru metin + resimle; karşılaştırma noktası",
+            "score": 84.2,
+            "c_s": 2.21,
+            "base": True,
+        },
         {
             "name": "Hep-düşük çözünürlük",
+            "desc": "her soru 1/4 piksel resimle",
             "score": 77.4,
             "c_s": 0.46,
-            "vs": "-6,8 [-8,6, -5,0]",
-            "save": "%79 daha az",
+            "diff": -6.8,
+            "ci": "-8,6 ile -5,0",
+            "sig": "daha kötü",
+            "save": 79,
         },
         {
             "name": "Üç yollu yönlendirici",
+            "desc": "metin / görüntü / hibrit arasından seçer",
             "score": 85.0,
             "c_s": 1.52,
-            "vs": "+0,8 [-0,1, +1,6]",
-            "save": "%32 daha az",
+            "diff": 0.8,
+            "ci": "-0,1 ile +1,6",
+            "sig": "fark yok",
+            "save": 32,
             "main": True,
+            "pass": True,
         },
         {
-            "name": "Dört yollu yönlendirici (bu demo)",
+            "name": "Dört yollu yönlendirici",
+            "desc": "+ düşük çözünürlük; bu demodaki",
             "score": 84.0,
             "c_s": 1.05,
-            "vs": "-0,2 [-1,3, +0,9]",
-            "save": "%52 daha az",
+            "diff": -0.2,
+            "ci": "-1,3 ile +0,9",
+            "sig": "fark yok",
+            "save": 52,
             "main": True,
+            "pass": False,
         },
         {
-            "name": "Oracle (her soruda en iyi yol; tavan)",
+            "name": "Oracle",
+            "desc": "her soruda en iyi yolu bilseydik; ulaşılabilecek tavan",
             "score": 88.6,
             "c_s": 1.09,
-            "vs": "+4,4 [+3,5, +5,3]",
-            "save": "%51 daha az",
+            "diff": 4.4,
+            "ci": "+3,5 ile +5,3",
+            "sig": "daha iyi",
+            "save": 51,
         },
     ],
     "notes": [
-        "Puan: her soru kendi veri setinin resmi ölçütüyle (DocVQA ve InfographicVQA: ANLS; "
-        "ChartQA: relaxed accuracy; TAT-DQA: F1) 0-1 arası puanlanır; tablo ortalamanın 100 katı.",
-        "Süre: soru başına toplam saniye, Colab L4 GPU'da ölçüldü; OCR, sayfa düzeni ve "
-        "yönlendiricinin kendi işi dahil (senaryo C).",
-        "Fark: hep-hibrite göre puan farkı ve %95 güven aralığı (dokümanlar yeniden örneklenerek).",
-        "Başarı ölçütü: hep-hibritten en az %25 daha az süre, en fazla 1 puan kayıp. Üç yollu "
-        "yönlendirici sağlıyor; dört yollu ortalamada sağlıyor ama güven aralığının alt ucu -1,3.",
-        "Yönlendiriciler eşikleri doğrulama setinde seçildikten sonra test setinde bir kez "
-        "değerlendirildi.",
+        "Doğruluk puanı: her cevap kendi veri setinin resmi ölçütüyle 0-1 arası puanlanır "
+        "(DocVQA ve InfographicVQA: ANLS, harf benzerliği; ChartQA: relaxed accuracy, sayılarda "
+        "%5 tolerans; TAT-DQA: F1, kelime örtüşmesi). Tablodaki sayı, tüm soruların ortalamasının "
+        "100 katı.",
+        "Süre: bir sorunun baştan sona saniyesi (OCR, sayfa düzeni, yönlendiricinin kendi kararı "
+        "ve model çağrısı), Colab L4 GPU'da ölçüldü.",
+        "Puan farkının anlamlılığı: dokümanlar yeniden örneklenerek hesaplanan %95 güven aralığı. "
+        "Aralık 0'ı içeriyorsa fark tesadüf olabilir: 'fark yok'.",
+        "Başarı ölçütü (Ekim sunumu): hep-hibritten en az %25 daha az süre ve en fazla 1 puan "
+        "kayıp (güven aralığının alt ucu -1'in üstünde). Dört yollu yönlendiricinin ortalaması "
+        "tutuyor ama alt ucu -1,3 olduğu için kesin değil.",
+        "Yönlendiricilerin eşikleri doğrulama setinde seçildi; test seti sonunda yalnızca bir kez "
+        "kullanıldı.",
     ],
 }
 
