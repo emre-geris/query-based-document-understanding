@@ -489,9 +489,18 @@ function stepsHtml(a) {
   return rows + `<p class="mutedp">Her adımda küçük bir model olasılık verir; eşiği aşarsa o yol seçilir. Eşikler doğrulama setinde, maliyet bütçesi içinde en doğru sonuca göre seçildi.</p>`;
 }
 
+// where a typed question's times were measured: OCR and layout on this computer's CPU, the
+// model over the network; the example questions show the labelled run's L4 times instead
+const LOCAL_TIMES = "Bu sorunun süreleri bu bilgisayarda ölçüldü: metin okuma (OCR) bu bilgisayarın işlemcisinde " +
+  "(benchmark'ta modelle aynı L4 GPU'da, sayfa başına ortalama ~0,85 s), model çağrısı internet üzerinden (ağ gecikmesi dahil). " +
+  "Yöntemin karşılaştırılabilir süreleri örnek sorularda ve Sonuçlar tablosunda (L4'te ölçüldü).";
+const WHERE = { ocr: "bu bilgisayarın işlemcisinde", layout: "işlemcide", model: "ağ gecikmesi dahil" };
+
 function timingLine(a) {
-  const parts = a.timing.filter((t) => t.value > 0).map((t) => `${esc(t.label)} ${sec(t.value)}`);
-  return `<p class="mutedp">Süre: ${parts.join(" + ")} = <b>${sec(a.total_c)}</b>${netTime(a) ? " (ağ gecikmesi dahil)" : a.recorded ? " (kayıtlı koşu, L4'te ölçüldü)" : ""}.</p>`;
+  const local = !a.recorded && a.answered;
+  const parts = a.timing.filter((t) => t.value > 0).map((t) =>
+    `${esc(t.label)}${local && WHERE[t.key] ? ` (${WHERE[t.key]})` : ""} ${sec(t.value)}`);
+  return `<p class="mutedp">Süre: ${parts.join(" + ")} = <b>${sec(a.total_c)}</b>${a.recorded ? " (kayıtlı koşu, L4'te ölçüldü)" : ""}.</p>`;
 }
 
 const METRIC_HELP = {
@@ -512,7 +521,8 @@ function compareHtml(a) {
       <th scope="row" style="color:${PATH_COLOR[c.path]}">${esc(c.label)}${c.chosen ? " ✓ seçilen" : ""}</th>
       <td>${esc(c.answer)}</td><td class="num-c">${c.score === null ? "—" : `<span class="badge ${scoreClass(c.score)}">${num(c.score)} · ${c.score >= 1 ? "doğru" : c.score > 0 ? "kısmen" : "yanlış"}</span>`}</td>
       <td class="num-c">${sec(c.time)}</td></tr>`).join("");
-  const metric = a.score === null ? "" : `<p class="mutedp">Puan ölçütü: ${esc(METRIC_HELP[a.metric] || a.metric)}.</p>`;
+  const metric = (a.score === null ? "" : `<p class="mutedp">Puan ölçütü: ${esc(METRIC_HELP[a.metric] || a.metric)}.</p>`)
+    + (!a.recorded ? `<p class="mutedp">${LOCAL_TIMES}</p>` : "");
   return `${head}<div class="tablebox"><table><thead><tr><th scope="col">Yol</th><th scope="col">Cevap</th><th scope="col" class="num-c">${a.score === null ? "Puan" : `Puan (${esc(a.metric)}, 0–1)`}</th><th scope="col" class="num-c">Süre (s)</th></tr></thead><tbody>${rows}</tbody></table></div>${metric}`;
 }
 
