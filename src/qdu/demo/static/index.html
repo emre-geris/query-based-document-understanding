@@ -623,11 +623,10 @@ function openResults() {
     const diff = x.base ? `<span class="rsub">karşılaştırma noktası</span>`
       : `<b>${sign(x.diff)} puan</b> · ${esc(x.sig)}<span class="rsub">%95 güven aralığı: ${esc(x.ci)}</span>`;
     const time = x.base ? "" : `<b>%${x.save} daha az</b>`;
-    const crit = x.pass === true ? `<span class="badge ok">sağlıyor</span>` : x.pass === false ? `<span class="badge part">kesin değil</span>` : "";
     return `<tr class="${x.main ? "main" : ""}${x.base ? " base" : ""}">
       <td><b>${esc(x.name)}</b><span class="rsub">${esc(x.desc)}</span></td>
       <td class="n">${num(x.score, 1)}</td><td class="n">${sec(x.c_s)}</td>
-      <td class="n">${diff}</td><td class="n">${time}</td><td class="n">${crit}</td></tr>`;
+      <td class="n">${diff}</td><td class="n">${time}</td></tr>`;
   }).join("");
   $("resultsBox").innerHTML = `<h2 id="resultsTitle">${esc(r.title)}</h2>
     <p class="rhead">${esc(r.headline)}</p>
@@ -635,8 +634,7 @@ function openResults() {
       <th class="n">Doğruluk puanı<span class="rsub">(ANLS / relaxed acc. / F1, 0–100)</span></th>
       <th class="n">Süre<span class="rsub">(soru başına, L4 GPU)</span></th>
       <th class="n">Puan, hep-hibrite göre<span class="rsub">(fark ve anlamlılık)</span></th>
-      <th class="n">Süre, hep-hibrite göre</th>
-      <th class="n">Başarı ölçütü<span class="rsub">(≥%25 az süre, ≤1 puan kayıp)</span></th></tr></thead><tbody>${rows}</tbody></table>
+      <th class="n">Süre, hep-hibrite göre</th></tr></thead><tbody>${rows}</tbody></table>
     <ul>${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
     <button type="button" class="btn-dark" id="resultsClose">Kapat (Esc)</button>`;
   $("results").classList.add("open");

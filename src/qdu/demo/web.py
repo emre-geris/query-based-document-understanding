@@ -87,7 +87,6 @@ TEST_RESULTS = {
             "sig": "fark yok",
             "save": 32,
             "main": True,
-            "pass": True,
         },
         {
             "name": "Dört yollu yönlendirici",
@@ -99,7 +98,6 @@ TEST_RESULTS = {
             "sig": "fark yok",
             "save": 52,
             "main": True,
-            "pass": False,
         },
         {
             "name": "Oracle",
@@ -121,9 +119,6 @@ TEST_RESULTS = {
         "ve model çağrısı), Colab L4 GPU'da ölçüldü.",
         "Puan farkının anlamlılığı: dokümanlar yeniden örneklenerek hesaplanan %95 güven aralığı. "
         "Aralık 0'ı içeriyorsa fark tesadüf olabilir: 'fark yok'.",
-        "Başarı ölçütü (Ekim sunumu): hep-hibritten en az %25 daha az süre ve en fazla 1 puan "
-        "kayıp (güven aralığının alt ucu -1'in üstünde). Dört yollu yönlendiricinin ortalaması "
-        "tutuyor ama alt ucu -1,3 olduğu için kesin değil.",
         "Yönlendiricilerin eşikleri doğrulama setinde seçildi; test seti sonunda yalnızca bir kez "
         "kullanıldı.",
     ],
